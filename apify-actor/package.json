@@ -1,8 +1,8 @@
 {
   "name": "yieldterminal-earnings-results",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Apify Actor: YieldTerminal Pro Earnings Data API rows into an Apify dataset (bring your own key)",
+  "description": "Apify Actor: YieldTerminal Pro SEC earnings rows into an Apify dataset, no key needed, pay per row",
   "type": "module",
   "main": "main.js",
   "engines": {

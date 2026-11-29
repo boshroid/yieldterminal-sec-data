@@ -1,56 +1,78 @@
-// YieldTerminal Earnings Results: a free Apify Actor that moves YieldTerminal Pro Earnings Data API
-// responses into an Apify dataset. The user brings their own key; samples and status need none.
-// API client: the published `yieldterminal` npm package. Spec: https://yieldterminalpro.com/openapi.json
+// YieldTerminal Earnings Results (v2, 2026-11-29): SEC-filing earnings data into an Apify dataset, no API key needed.
+// The Actor reads the data with the owner's secret (env var YT_ACTOR_SECRET, set as a secret in the Apify console) and charges
+// per row through Apify's pay-per-event pricing (event "result-row"). Samples and the status check are free and need no secret,
+// so the default input (the NVDA company sample) always runs.
+// Spec of the underlying API: https://yieldterminalpro.com/openapi.json
 import { Actor, log } from 'apify';
 import { YieldTerminal, SAMPLE_TICKERS, VERSION } from 'yieldterminal';
 
-const DEVELOPERS_URL = 'https://yieldterminalpro.com/developers';
-const NEEDS_KEY = `This data set needs a YieldTerminal API key: get a free one at ${DEVELOPERS_URL}`;
-const NO_KEY = new Set(['sample-company', 'sample-results', 'sample-outlook', 'status']);
-const KEYED = new Set(['company', 'results', 'outlook', 'capex', 'scorecard', 'levels', '13f', 'capital',
-    'risk', 'events', 'updates', 'archive']);
+const BASE = 'https://yieldterminalpro.com/api/apps/6a44fce3122251d9ebac82ed/functions';
+const UA = `yieldterminal-apify/0.2 (yieldterminal-node/${VERSION})`;
+const EVENT = 'result-row';
+const BULK = 'Bulk history: https://yieldterminalpro.com/dataset (files) or https://yieldterminalpro.com/earnings-api (API).';
+
+// Per-run limits. They keep one run small and keep the Actor from rebuilding the point-in-time dataset sold on /dataset.
+const MAX_ROWS = 1000; // rows per run, whatever the input says
+const DEFAULT_ROWS = 100;
+const MAX_QUARTERS = 8; // history quarters per company (the API holds up to 20; the full history is in the dataset)
+const MAX_TICKERS = 50; // tickers per run
+const WINDOW_DAYS = 90; // results, outlook and events by filing day: the last 90 days only
+
+const FREE = new Set(['sample-company', 'sample-results', 'sample-outlook', 'status']);
+const PAID = new Set(['company', 'results', 'outlook', 'events', 'capital', 'risk', '13f', 'capex', 'scorecard']);
 
 // Arrays in each response that become one dataset item per element: [response field, item kind].
 const ROWS = {
     results: [['results', 'result']],
-    updates: [['results', 'result']],
-    archive: [['results', 'result']],
     company: [['results', 'release'], ['quarterly_history', 'history'], ['history_ext', 'history_ext']],
     outlook: [['outlook', 'outlook']],
-    levels: [['levels', 'level']],
     scorecard: [['rows', 'score']],
     '13f': [['holders', 'holder'], ['gone', 'holder_gone']],
     capital: [['quarters', 'capital']],
     risk: [['added', 'risk_added'], ['removed', 'risk_removed'], ['reworded', 'risk_reworded']],
     events: [['events', 'event']],
 };
-// Copied from the response onto each item when the item lacks them (company history rows, for example).
+const HISTORY_FIELDS = new Set(['quarterly_history', 'history_ext', 'quarters']);
+const DATE_KEYS = ['period_end', 'quarter_end', 'period'];
 const PARENT_FIELDS = ['ticker', 'company', 'cik'];
-// Per-ticker errors that skip that ticker instead of stopping the run.
 const SKIPPABLE = new Set([400, 403, 404]);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const day = (v) => (v ? String(v).trim().slice(0, 10) : undefined);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-let apiKey = '';
-// Belt and braces: the key is only ever sent as a header, but scrub it from anything we print anyway.
+let secret = '';
 const redact = (text) => {
     const s = String(text ?? '');
-    return apiKey ? s.split(apiKey).join('[key]') : s;
+    return secret ? s.split(secret).join('[secret]') : s;
 };
+
+class ApiError extends Error {
+    constructor(status, body) {
+        super((body && (body.error || body.message)) || `HTTP ${status}`);
+        this.status = status;
+        this.code = body?.code;
+    }
+}
 
 function describe(err) {
     const msg = redact(err?.message || err);
     const code = err?.code ? `, code ${err.code}` : '';
     switch (err?.status) {
-        case 400: return `The API rejected the request (400${code}): ${msg}`;
-        case 401: return `The API key was not accepted (401${code}): ${msg}`;
-        case 402: return `The subscription behind this API key is not active (402${code}): ${msg}`;
-        case 403: return `This key's plan does not cover that request (403${code}): ${msg}`;
+        case 401: return `The Actor's data connection is not set up yet (401${code}). Samples still run; please try again later or email yieldterminalpro@gmail.com.`;
+        case 403: return `Not available through this Actor (403${code}): ${msg}`;
         case 404: return `No data for that request (404${code}): ${msg}`;
-        case 429: return `Daily call limit reached (429): ${msg}`;
+        case 429: return `The data source is busy (429): ${msg}`;
         default: return msg;
     }
+}
+
+// Newest N quarters of a history array (the API sends some oldest first, some newest first).
+function newest(rows, n) {
+    if (!Array.isArray(rows) || rows.length <= n) return rows;
+    const key = DATE_KEYS.find((k) => rows.some((r) => isObj(r) && r[k]));
+    if (!key) return rows.slice(0, n);
+    return [...rows].sort((a, b) => String(b?.[key] ?? '').localeCompare(String(a?.[key] ?? ''))).slice(0, n);
 }
 
 function makeRow(kind, row, parent, sample) {
@@ -66,68 +88,108 @@ function makeRow(kind, row, parent, sample) {
     return item;
 }
 
-// If a multi-ticker response is keyed by ticker ({ AAPL: {...}, MSFT: {...} }), split it into one body per ticker.
-function splitByTicker(body) {
-    if (body.ticker) return null;
-    for (const v of Object.values(body)) {
-        const entries = isObj(v) ? Object.entries(v) : [];
-        if (entries.length && entries.every(([t, x]) => /^[A-Z][A-Z0-9.-]{0,9}$/.test(t) && isObj(x))) {
-            return entries.map(([t, x]) => ({ ticker: t, ...x }));
-        }
-    }
-    return null;
-}
-
-function toRows(endpoint, body, sample) {
+function toRows(endpoint, body, sample, quarters) {
     if (!isObj(body)) return [];
     if (endpoint === 'capex' && Array.isArray(body.companies)) {
-        return body.companies.flatMap(({ quarters, ...co }) => (quarters || [])
+        return body.companies.flatMap(({ quarters: qs, ...co }) => (newest(qs || [], quarters) || [])
             .map((q) => makeRow('capex', { unit: body.unit, ...co, ...q }, body, sample)));
     }
     const found = (ROWS[endpoint] || []).filter(([field]) => Array.isArray(body[field]));
     if (found.length) {
-        return found.flatMap(([field, kind]) => body[field].map((r) => makeRow(kind, r, body, sample)));
+        return found.flatMap(([field, kind]) => {
+            const list = HISTORY_FIELDS.has(field) ? newest(body[field], quarters) : body[field];
+            return list.map((r) => makeRow(kind, r, body, sample));
+        });
     }
-    const parts = splitByTicker(body);
-    if (parts) return parts.flatMap((p) => toRows(endpoint, p, sample));
-    // A shape not listed above (for example the compact rows of capital/risk "since"): first array of objects.
+    // Multi-ticker answer keyed by ticker ({ AAPL: {...}, MSFT: {...} }): one body per ticker.
+    if (!body.ticker) {
+        for (const v of Object.values(body)) {
+            const entries = isObj(v) ? Object.entries(v) : [];
+            if (entries.length && entries.every(([t, x]) => /^[A-Z][A-Z0-9.-]{0,9}$/.test(t) && isObj(x))) {
+                return entries.flatMap(([t, x]) => toRows(endpoint, { ticker: t, ...x }, sample, quarters));
+            }
+        }
+    }
     const field = Object.keys(body).find((k) => Array.isArray(body[k]) && body[k].some(isObj));
     if (field) return body[field].map((r) => makeRow(endpoint, r, body, sample));
-    // Status, or a response with nothing to list (a risk comparison that was withheld): push it whole.
     const { note, ...rest } = body;
     return [makeRow(endpoint, rest, {}, sample)];
 }
 
+async function paidCall(params) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    let res;
+    try {
+        res = await fetch(`${BASE}/data-api?${qs}`, {
+            headers: { Accept: 'application/json', 'User-Agent': UA, 'x-ytp-actor-secret': secret },
+            signal: AbortSignal.timeout(60_000),
+        });
+    } catch (err) {
+        throw new Error(`Could not reach yieldterminalpro.com: ${redact(err?.message || err)}`);
+    }
+    const text = await res.text();
+    let body = null;
+    try { body = text ? JSON.parse(text) : null; } catch { body = null; }
+    if (!res.ok) throw new ApiError(res.status, body);
+    if (!isObj(body)) throw new Error('The API returned a body that is not JSON.');
+    return body;
+}
+
 await Actor.init();
 let pushed = 0;
+let charged = 0;
 let calls = 0;
 
 try {
     const input = (await Actor.getInput()) || {};
-    const endpoint = String(input.endpoint || 'sample-company');
-    apiKey = typeof input.apiKey === 'string' ? input.apiKey.trim() : '';
+    let endpoint = String(input.endpoint || 'sample-company');
+    secret = String(process.env.YT_ACTOR_SECRET || '').trim();
     const tickers = [...new Set((input.tickers || []).map((t) => String(t).trim().toUpperCase()).filter(Boolean))];
-    const maxPages = Math.min(500, Math.max(1, parseInt(input.maxPages, 10) || 5));
-    const flatten = input.flatten !== false;
-    const since = input.since ? String(input.since).trim() : undefined;
+    const maxRows = Math.min(MAX_ROWS, Math.max(1, parseInt(input.maxRows, 10) || DEFAULT_ROWS));
+    const quarters = Math.min(MAX_QUARTERS, Math.max(1, parseInt(input.historyQuarters, 10) || MAX_QUARTERS));
     const item = input.item || undefined;
-
-    if (!NO_KEY.has(endpoint) && !KEYED.has(endpoint)) throw new Error(`Unknown data set "${endpoint}".`);
-    if (KEYED.has(endpoint) && !apiKey) throw new Error(NEEDS_KEY);
-
-    const yt = new YieldTerminal({
-        apiKey,
-        timeoutMs: 60_000,
-        userAgent: `yieldterminal-apify/0.1 (yieldterminal-node/${VERSION})`,
-    });
-    const shape = endpoint.startsWith('sample-') ? endpoint.slice(7) : endpoint;
-    const sample = endpoint.startsWith('sample-');
     const notes = [];
+
+    if (!FREE.has(endpoint) && !PAID.has(endpoint)) throw new Error(`Unknown data set "${endpoint}".`);
+    if (tickers.length > MAX_TICKERS) throw new Error(`At most ${MAX_TICKERS} tickers per run (got ${tickers.length}). ${BULK}`);
+
+    // Owner setup not finished (no secret): fall back to the free sample that covers the request, if there is one.
+    if (PAID.has(endpoint) && !secret) {
+        const fallback = endpoint === 'company' && (!tickers.length || SAMPLE_TICKERS.includes(tickers[0])) ? 'sample-company'
+            : endpoint === 'results' ? 'sample-results' : endpoint === 'outlook' ? 'sample-outlook' : null;
+        if (!fallback) {
+            throw new Error(`The ${endpoint} data set is not switched on yet; the free samples run now (NVDA, WMT, TJX, HD, TGT). Nothing was charged.`);
+        }
+        const msg = `The paid data connection is not set up yet, so this run returns the free ${fallback.slice(7)} sample instead. Nothing is charged.`;
+        log.warning(msg);
+        notes.push(msg);
+        endpoint = fallback;
+    }
+
+    // The last 90 days only, for anything chosen by filing day.
+    const cutoff = new Date(Date.now() - WINDOW_DAYS * 86400_000).toISOString().slice(0, 10);
+    const inWindow = (label, d) => {
+        if (!d) return;
+        if (!DAY_RE.test(d)) throw new Error(`${label} must be YYYY-MM-DD.`);
+        if (d < cutoff) throw new Error(`${label} ${d} is more than ${WINDOW_DAYS} days ago (this Actor covers filing days from ${cutoff} on). ${BULK}`);
+    };
+    const date = day(input.date);
+    const [from, to] = [day(input.dateFrom), day(input.dateTo)];
+    inWindow('Filing day', date);
+    inWindow('From', from);
+    inWindow('To', to);
+
+    const sample = endpoint.startsWith('sample-');
+    const shape = sample ? endpoint.slice(7) : endpoint;
+    const yt = new YieldTerminal({ apiKey: '', timeoutMs: 60_000, userAgent: UA });
     let attributionSaved = false;
+    let full = false;
 
-    log.info(`Data set: ${endpoint}${tickers.length ? `, tickers: ${tickers.join(', ')}` : ''}, key: ${apiKey ? 'given' : 'none'}`);
+    log.info(`Data set: ${endpoint}${tickers.length ? `, tickers: ${tickers.join(', ')}` : ''}; up to ${maxRows} rows, ${quarters} history quarters.`);
 
-    const fetchAndPush = async (label, fn) => {
+    const pushRows = async (label, fn) => {
+        if (full) return null;
         calls += 1;
         const body = await fn();
         if (!attributionSaved && isObj(body) && typeof body.note === 'string') {
@@ -138,14 +200,27 @@ try {
             });
             attributionSaved = true;
         }
-        if (Array.isArray(body?.not_covered) && body.not_covered.length) {
-            const msg = `Not covered by this key's plan: ${body.not_covered.map(String).join(', ')}.`;
-            log.warning(msg);
-            notes.push(msg);
+        let rows = toRows(shape, body, sample, quarters);
+        if (pushed + rows.length > maxRows) {
+            rows = rows.slice(0, maxRows - pushed);
+            full = true;
+            notes.push(`Stopped at Max rows (${maxRows}).`);
         }
-        const rows = flatten ? toRows(shape, body, sample) : [{ kind: shape, ...body }];
-        if (rows.length) await Actor.pushData(rows);
-        pushed += rows.length;
+        if (!rows.length) { log.info(`${label}: 0 rows`); return body; }
+        if (sample || shape === 'status') {
+            await Actor.pushData(rows); // free
+            pushed += rows.length;
+        } else {
+            // One "result-row" event per row. Apify trims the push to the run's spending limit and reports it.
+            const r = await Actor.pushData(rows, EVENT);
+            const n = r && Number.isFinite(r.chargedCount) ? r.chargedCount : rows.length;
+            pushed += r && r.eventChargeLimitReached ? n : rows.length;
+            charged += n;
+            if (r && r.eventChargeLimitReached) {
+                full = true;
+                notes.push('Stopped at the run\'s spending limit (Max cost per run).');
+            }
+        }
         log.info(`${label}: ${rows.length} row(s)`);
         return body;
     };
@@ -157,8 +232,9 @@ try {
         for (let i = 0; i < tickers.length; i += size) groups.push(tickers.slice(i, i + size));
         const failed = [];
         for (const g of groups) {
+            if (full) break;
             try {
-                await fetchAndPush(g.join(','), () => fn(g));
+                await pushRows(g.join(','), () => fn(g));
             } catch (err) {
                 if (!SKIPPABLE.has(err?.status)) throw err;
                 failed.push(`${g.join(',')}: ${describe(err)}`);
@@ -168,101 +244,74 @@ try {
         if (failed.length === groups.length) throw new Error(failed.join(' | '));
         if (failed.length) notes.push(`Skipped ${failed.length} of ${groups.length} call(s); see the log.`);
     };
-
-    // Follow the API's cursor while more is true, at most maxPages calls.
-    const paged = async (fn, nextField, start) => {
-        let cursor = start;
-        for (let page = 1; ; page += 1) {
-            const body = await fetchAndPush(`Page ${page}`, () => fn(cursor));
-            const next = body?.[nextField];
-            if (!(body?.more ?? Boolean(next)) || !next) return;
-            if (page >= maxPages) {
-                const msg = `Stopped at Max pages (${maxPages}); more rows remain (continue from ${nextField} = ${next}).`;
-                log.warning(msg);
-                notes.push(msg);
-                return;
-            }
-            cursor = next;
-        }
-    };
-
-    const one = (fn) => (g) => fn(g[0]);
-    const tickerOrTickers = (g) => (g.length === 1 ? { ticker: g[0] } : { tickers: g });
+    const tickerOrTickers = (g) => (g.length === 1 ? { ticker: g[0] } : { tickers: g.join(',') });
 
     switch (endpoint) {
         case 'sample-company': {
             const t = tickers[0] || 'NVDA';
             if (!SAMPLE_TICKERS.includes(t)) {
-                throw new Error(`The company sample covers ${SAMPLE_TICKERS.join(', ')}. Other tickers need a key: get a free one at ${DEVELOPERS_URL}`);
+                throw new Error(`The free company sample covers ${SAMPLE_TICKERS.join(', ')}. For ${t}, pick the Company data set.`);
             }
-            await fetchAndPush(`Sample ${t}`, () => yt.sample(t));
+            await pushRows(`Sample ${t}`, () => yt.sample(t));
             break;
         }
         case 'sample-results':
         case 'sample-outlook':
-            await fetchAndPush('Sample', () => yt.sample({ endpoint: shape }));
+            await pushRows('Sample', () => yt.sample({ endpoint: shape }));
             break;
         case 'status':
-            await fetchAndPush('Status', () => yt.status());
+            await pushRows('Status', () => yt.status());
             break;
         case 'company':
-            await eachGroup(1, one((t) => yt.company(t)));
-            break;
         case '13f':
-            await eachGroup(1, one((t) => yt.holders13f(t)));
+            await eachGroup(1, (g) => paidCall({ endpoint, ticker: g[0] }));
             break;
         case 'results':
-            await fetchAndPush('Results', () => yt.results(day(input.date)));
+            await pushRows('Results', () => paidCall({ endpoint, date }));
             break;
         case 'outlook':
-        case 'levels': {
-            const fn = (o) => (endpoint === 'outlook' ? yt.outlook(o) : yt.levels(o));
-            if (tickers.length) await eachGroup(1, one((t) => fn({ ticker: t })));
-            else await fetchAndPush(endpoint, () => fn({ date: day(input.date) }));
+            if (tickers.length) {
+                await eachGroup(1, async (g) => {
+                    const body = await paidCall({ endpoint, ticker: g[0] });
+                    if (Array.isArray(body.outlook)) body.outlook = body.outlook.filter((r) => String(r.filed || '') >= cutoff);
+                    return body;
+                });
+            } else {
+                await pushRows('Outlook', () => paidCall({ endpoint, date }));
+            }
             break;
-        }
         case 'capex':
-            if (tickers.length) await eachGroup(1, one((t) => yt.capex({ ticker: t })));
-            else await fetchAndPush('Capex board', () => yt.capex());
+            if (tickers.length) await eachGroup(1, (g) => paidCall({ endpoint, ticker: g[0] }));
+            else await pushRows('Capex board', () => paidCall({ endpoint }));
             break;
         case 'scorecard':
-            await fetchAndPush('Scorecard', () => yt.scorecard({ season: input.season || undefined }));
+            await pushRows('Scorecard', () => paidCall({ endpoint, season: input.season || undefined }));
             break;
         case 'capital':
-        case 'risk': {
-            const fn = (o) => (endpoint === 'capital' ? yt.capital(o) : yt.risk(o));
-            if (tickers.length) await eachGroup(25, (g) => fn(tickerOrTickers(g)));
-            else if (since) await paged((after) => fn({ since: day(since), after }), 'next_after');
-            else throw new Error(`The ${endpoint} data set needs tickers, or a Since day (YYYY-MM-DD).`);
+        case 'risk':
+            await eachGroup(25, (g) => paidCall({ endpoint, ...tickerOrTickers(g) }));
             break;
-        }
         case 'events': {
-            const [from, to] = [day(input.dateFrom), day(input.dateTo)];
-            if (tickers.length) await eachGroup(25, (g) => yt.events({ ...tickerOrTickers(g), item }));
-            else if (from && to) await fetchAndPush(`Events ${from} to ${to}`, () => yt.events({ from, to, item }));
+            const recent = async (p) => {
+                const body = await paidCall({ endpoint, item, ...p });
+                if (Array.isArray(body.events)) body.events = body.events.filter((r) => String(r.filed || r.date || '') >= cutoff);
+                return body;
+            };
+            if (tickers.length) await eachGroup(25, (g) => recent(tickerOrTickers(g)));
+            else if (from && to) await pushRows(`Events ${from} to ${to}`, () => recent({ from, to }));
             else if (from || to) throw new Error('Events by range needs both From and To.');
-            else await fetchAndPush('Events', () => yt.events({ date: day(input.date), item }));
+            else await pushRows('Events', () => recent({ date }));
             break;
         }
-        case 'updates':
-            if (!since) throw new Error('The updates data set needs Since, an ISO UTC time such as 2026-11-20T00:00:00Z.');
-            await paged((s) => yt.updates(s), 'next_since', since);
-            break;
-        case 'archive':
-            await paged((after) => yt.archive(after), 'next_after', undefined);
-            break;
         default:
             throw new Error(`Unknown data set "${endpoint}".`);
     }
 
-    const left = yt.lastRateLimit?.remaining;
-    const summary = [`Pushed ${pushed} row(s) from ${calls} API call(s).`, ...notes,
-        ...(Number.isFinite(left) ? [`Calls left today on this key: ${left}.`] : [])].join(' ');
+    const summary = [`Pushed ${pushed} row(s) from ${calls} call(s)${charged ? `; ${charged} billable row(s)` : ''}.`, ...notes].join(' ');
     log.info(summary);
     await Actor.exit(redact(summary));
 } catch (err) {
-    let msg = describe(err);
-    if (err?.status === 429) msg += `. Stopped the run; ${pushed} row(s) were pushed before the limit.`;
+    const msg = describe(err);
     log.error(msg);
-    await Actor.fail(msg);
+    await Actor.fail(redact(msg));
 }

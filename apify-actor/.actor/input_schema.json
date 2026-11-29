@@ -1,49 +1,43 @@
 {
   "title": "YieldTerminal Earnings Results input",
-  "description": "Pick a data set and the tickers or dates you want. Every result row carries the link to the SEC filing it was read from. Without an API key, only the live samples and the status check run.",
+  "description": "Pick a data set and the tickers or filing day you want. No API key needed. Each row carries the link to the SEC filing it was read from. Paid rows cost US$0.02 each; the samples and the status check are free.",
   "type": "object",
   "schemaVersion": 1,
   "properties": {
     "endpoint": {
       "title": "Data set",
       "type": "string",
-      "description": "Which YieldTerminal Pro data set to fetch. The three samples and the status check need no key.",
+      "description": "Which data set to fetch. The three samples and the status check are free.",
       "editor": "select",
       "enum": [
         "company",
         "results",
         "outlook",
-        "capex",
-        "scorecard",
-        "levels",
-        "13f",
+        "events",
         "capital",
         "risk",
-        "events",
-        "updates",
-        "archive",
+        "13f",
+        "capex",
+        "scorecard",
         "sample-company",
         "sample-results",
         "sample-outlook",
         "status"
       ],
       "enumTitles": [
-        "Company: results releases + up to 20 quarters as first reported (one call per ticker)",
-        "Results: every result filed on a day",
-        "Outlook changes: by day or by ticker",
-        "AI spenders capex board",
-        "Outlook scorecard: one season",
-        "Dated chart levels: by ticker or day",
-        "13F holders: by ticker",
-        "Capital returns and dilution: by ticker",
-        "10-K risk-factor changes: by ticker",
-        "8-K officer and debt events: by ticker, day or range",
-        "Updates since a time (Pro key)",
-        "Archive: every published result (Pro key)",
-        "Sample, no key: one company (NVDA, WMT, TJX, HD or TGT)",
-        "Sample, no key: first 3 results of the latest filing day",
-        "Sample, no key: first 3 outlook rows of the latest outlook day",
-        "Status, no key: data freshness"
+        "Company: latest results releases + the last 8 quarters as first reported (per ticker)",
+        "Results: every result filed on one day (last 90 days)",
+        "Outlook changes: by filing day or by ticker (last 90 days)",
+        "8-K officer and debt events: by ticker, day or range (last 90 days)",
+        "Buybacks, dividends and dilution: last 8 quarters (per ticker)",
+        "10-K risk-factor changes: added, removed, reworded (per ticker)",
+        "13F holders: tracked managers holding the ticker",
+        "AI spenders capex board: last 8 quarters per company",
+        "Outlook scorecard: reported figure vs the company's own outlook, one season",
+        "Free sample: one company (NVDA, WMT, TJX, HD or TGT)",
+        "Free sample: first 3 results of the latest filing day",
+        "Free sample: first 3 outlook rows of the latest outlook day",
+        "Free: data freshness status"
       ],
       "default": "sample-company",
       "prefill": "sample-company"
@@ -51,7 +45,7 @@
     "tickers": {
       "title": "Tickers",
       "type": "array",
-      "description": "Ticker symbols such as AAPL or BRK.B. Company, 13F, levels, outlook and capex make one API call per ticker. Capital, risk and events send up to 25 tickers in one call. For the company sample, only the first ticker is used and it must be NVDA, WMT, TJX, HD or TGT.",
+      "description": "Ticker symbols such as AAPL or BRK.B, at most 50 per run. For the company sample, only the first ticker is used and it must be NVDA, WMT, TJX, HD or TGT.",
       "editor": "stringList",
       "items": {
         "type": "string",
@@ -59,20 +53,38 @@
       },
       "prefill": ["NVDA"]
     },
+    "maxRows": {
+      "title": "Max rows",
+      "type": "integer",
+      "description": "Stop after this many rows (at most 1,000 per run). Each paid row costs US$0.02, so 100 rows cost US$2.00.",
+      "editor": "number",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 100
+    },
+    "historyQuarters": {
+      "title": "History quarters",
+      "type": "integer",
+      "description": "Company, capital and capex: how many of the newest quarters to return per company (1 to 8). Longer history is in the dataset at yieldterminalpro.com/dataset.",
+      "editor": "number",
+      "minimum": 1,
+      "maximum": 8,
+      "default": 8
+    },
     "date": {
       "title": "Filing day",
       "type": "string",
-      "description": "Results, outlook, levels or events: the filing (or board) day. Leave empty for the latest day.",
+      "description": "Results, outlook or events: the filing day, within the last 90 days. Leave empty for the latest day.",
       "editor": "datepicker",
-      "dateType": "absolute"
+      "dateType": "absolute",
+      "sectionCaption": "Days and seasons"
     },
     "dateFrom": {
       "title": "From (events only)",
       "type": "string",
-      "description": "Events: first filing day of a range, with To. At most 23 business days.",
+      "description": "Events: first filing day of a range, with To. At most 23 business days, within the last 90 days.",
       "editor": "datepicker",
-      "dateType": "absolute",
-      "sectionCaption": "Ranges, seasons and paging"
+      "dateType": "absolute"
     },
     "dateTo": {
       "title": "To (events only)",
@@ -99,36 +111,6 @@
       "description": "Scorecard: a season such as 2026-fall. Leave empty for the latest season.",
       "editor": "textfield",
       "pattern": "^\\d{4}-(spring|summer|fall|winter)$"
-    },
-    "since": {
-      "title": "Since",
-      "type": "string",
-      "description": "Updates: an ISO UTC time such as 2026-11-20T00:00:00Z (required for updates). Capital and risk: a day (YYYY-MM-DD) to list companies with a newer filing.",
-      "editor": "textfield"
-    },
-    "maxPages": {
-      "title": "Max pages (updates, archive, since)",
-      "type": "integer",
-      "description": "Stop after this many paged calls. Each call is one call against the daily limit; archive returns up to 1,000 results per call.",
-      "editor": "number",
-      "minimum": 1,
-      "maximum": 500,
-      "default": 5
-    },
-    "flatten": {
-      "title": "One row per result",
-      "type": "boolean",
-      "description": "Push each result, outlook row, history quarter or event as its own dataset item. Turn off to push each API response whole.",
-      "editor": "checkbox",
-      "default": true
-    },
-    "apiKey": {
-      "title": "Your YieldTerminal Pro API key",
-      "type": "string",
-      "description": "Optional. ytp_ followed by 48 hex characters. Get a free key (100 calls a day, personal non-commercial use) at https://yieldterminalpro.com/developers. Stored encrypted and sent only in the x-api-key header.",
-      "editor": "textfield",
-      "isSecret": true,
-      "sectionCaption": "API key"
     }
   },
   "required": ["endpoint"]
