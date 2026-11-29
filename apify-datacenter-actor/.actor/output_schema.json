@@ -1,0 +1,16 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "US Data Center Tracker output",
+  "properties": {
+    "rows": {
+      "type": "string",
+      "title": "Rows (projects, tariff rules or hearings)",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "attribution": {
+      "type": "string",
+      "title": "Attribution, coverage and tier labels",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/ATTRIBUTION"
+    }
+  }
+}

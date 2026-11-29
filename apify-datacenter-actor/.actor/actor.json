@@ -1,0 +1,15 @@
+{
+  "actorSpecification": 1,
+  "name": "us-data-center-tracker",
+  "title": "US Data Center Tracker: Projects, Tariffs, Hearings",
+  "description": "US data center projects named in public records, utility large-load tariff rules and upcoming hearings, each row with its official source link and check tier. Filter by state, county, company or ticker. No API key needed; free 5-row sample.",
+  "version": "0.1",
+  "buildTag": "latest",
+  "input": "./input_schema.json",
+  "readme": "../README.md",
+  "dockerfile": "../Dockerfile",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  }
+}

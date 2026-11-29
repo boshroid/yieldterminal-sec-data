@@ -1,0 +1,32 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "Overview",
+      "transformation": {
+        "fields": ["kind", "state", "name", "location", "title", "utility", "body", "date", "status", "status_tier", "tier", "announced_mw", "mw_basis", "tickers", "source_url"]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "kind": { "label": "Kind" },
+          "state": { "label": "State" },
+          "name": { "label": "Project" },
+          "location": { "label": "Location" },
+          "title": { "label": "Rule or record" },
+          "utility": { "label": "Utility" },
+          "body": { "label": "Body" },
+          "date": { "label": "Date" },
+          "status": { "label": "Status" },
+          "status_tier": { "label": "Status check" },
+          "tier": { "label": "Check tier" },
+          "announced_mw": { "label": "Announced MW" },
+          "mw_basis": { "label": "MW basis" },
+          "tickers": { "label": "Tickers" },
+          "source_url": { "label": "Source", "format": "link" }
+        }
+      }
+    }
+  }
+}

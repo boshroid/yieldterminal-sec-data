@@ -1,0 +1,86 @@
+{
+  "title": "US Data Center Tracker input",
+  "description": "Pick a data set and filter it. No API key needed. Projects and tariff rules cost US$1.00 per row, hearings US$0.25 per row; the 5-row sample is free.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "dataset": {
+      "title": "Data set",
+      "type": "string",
+      "description": "Which table to fetch. The sample is free and needs no filters.",
+      "editor": "select",
+      "enum": ["projects", "tariffs", "hearings", "sample"],
+      "enumTitles": [
+        "Projects: data center projects a primary record names (US$1.00 per row)",
+        "Tariff rules: utility large-load tariffs, settlements and commission rules (US$1.00 per row)",
+        "Hearings: scheduled hearings, votes and commission conferences, next 60 days (US$0.25 per row)",
+        "Free sample: the 5 public rows of the national sample"
+      ],
+      "default": "sample",
+      "prefill": "sample"
+    },
+    "state": {
+      "title": "State",
+      "type": "string",
+      "description": "A US state as a 2-letter code (VA) or full name (Virginia). Leave empty for every state.",
+      "editor": "textfield"
+    },
+    "county": {
+      "title": "County or city (projects)",
+      "type": "string",
+      "description": "Projects only: part of the county or city name, for example Loudoun.",
+      "editor": "textfield"
+    },
+    "company": {
+      "title": "Company (projects)",
+      "type": "string",
+      "description": "Projects only: part of a developer, owner, operator or tenant name that a primary record gives, for example Microsoft.",
+      "editor": "textfield"
+    },
+    "ticker": {
+      "title": "Ticker (projects)",
+      "type": "string",
+      "description": "Projects only: the stock ticker of a company behind the project, for example MSFT.",
+      "editor": "textfield"
+    },
+    "status": {
+      "title": "Status (projects)",
+      "type": "string",
+      "description": "Projects only: one status. Leave empty for all.",
+      "editor": "select",
+      "enum": ["proposed", "approved", "under_construction", "operating", "paused", "withdrawn", "blocked", "unconfirmed"]
+    },
+    "utility": {
+      "title": "Utility or commission (tariffs)",
+      "type": "string",
+      "description": "Tariff rules only: part of the utility or commission name, for example Dominion.",
+      "editor": "textfield"
+    },
+    "includeGeneral": {
+      "title": "Include general large-customer rules (tariffs)",
+      "type": "boolean",
+      "description": "Tariff rules only: also return the general large-customer, blockchain and chip-plant rows that the tariffs page hides by default.",
+      "editor": "checkbox",
+      "default": false
+    },
+    "daysAhead": {
+      "title": "Days ahead (hearings)",
+      "type": "integer",
+      "description": "Hearings only: how many days ahead to look (1 to 60).",
+      "editor": "number",
+      "minimum": 1,
+      "maximum": 60,
+      "default": 60
+    },
+    "maxRows": {
+      "title": "Max rows",
+      "type": "integer",
+      "description": "Stop after this many rows (at most 250 per run). At US$1.00 a row, 25 project rows cost US$25.",
+      "editor": "number",
+      "minimum": 1,
+      "maximum": 250,
+      "default": 25
+    }
+  },
+  "required": ["dataset"]
+}
