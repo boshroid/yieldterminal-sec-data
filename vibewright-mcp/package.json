@@ -1,0 +1,58 @@
+{
+  "name": "vibewright-mcp",
+  "version": "0.1.0",
+  "description": "Open-source (MIT) MCP server for VibeWright public-records data: US data center projects, large-load utility tariffs and hearings, electric utility rate cards, contractor licences (business entities), nonprofits (Form 990 / T3010), H-1B offered wages, local business counts and GPU power cost. Free, no key, every row with its source and as-of date.",
+  "mcpName": "io.github.boshroid/vibewright-mcp",
+  "type": "module",
+  "main": "./src/index.js",
+  "bin": {
+    "vibewright-mcp": "src/cli.js"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "test": "node --test test/offline.test.js",
+    "smoke": "node test/smoke-live.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "public-records",
+    "open-data",
+    "data-centers",
+    "utility-tariffs",
+    "large-load",
+    "utility-rates",
+    "electricity-rates",
+    "contractor-license",
+    "nonprofits",
+    "form-990",
+    "h1b",
+    "wages",
+    "county-business-patterns",
+    "gpu"
+  ],
+  "author": "VibeWright <ross@vibe-wright.com>",
+  "license": "MIT",
+  "homepage": "https://vibe-wright.com/datacenters",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/boshroid/yieldterminal-sec-data.git",
+    "directory": "vibewright-mcp"
+  },
+  "bugs": {
+    "email": "ross@vibe-wright.com"
+  }
+}

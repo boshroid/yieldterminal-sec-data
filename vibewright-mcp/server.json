@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.boshroid/vibewright-mcp",
+  "title": "VibeWright public records",
+  "description": "US data centers, large-load tariffs, utility rates, contractor licences, nonprofits, H-1B wages",
+  "websiteUrl": "https://vibe-wright.com/datacenters",
+  "repository": {
+    "url": "https://github.com/boshroid/yieldterminal-sec-data",
+    "source": "github",
+    "subfolder": "vibewright-mcp"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "vibewright-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "VIBEWRIGHT_API_KEY",
+          "description": "Optional and not needed today: every tool is free and keyless (25 rows per call). Reserved for paid bulk access later.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
