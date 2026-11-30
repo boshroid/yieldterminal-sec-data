@@ -15,6 +15,7 @@ Educational data, not investment advice.
 - Python: `clients/python` (package `yieldterminal`), `pip install yieldterminal` once it is on PyPI.
 - JavaScript / TypeScript: `clients/node` (package `yieldterminal`), zero dependencies.
 - MCP server for Claude, Cursor and other AI agents: `mcp/` (npm `yieldterminal-mcp`), `npx -y yieldterminal-mcp`. Free sample with no key.
+- VibeWright public-records MCP server (data centers, utility rates, contractors, nonprofits, wages): `vibewright-mcp/` (npm `vibewright-mcp`), `npx -y vibewright-mcp`.
 
 Both are MIT licensed (see each folder's `LICENSE`). The MIT licence covers the code in this repository, not the
 data the API returns; data use is governed by https://yieldterminalpro.com/terms .
