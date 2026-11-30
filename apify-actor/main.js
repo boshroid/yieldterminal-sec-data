@@ -223,8 +223,11 @@ try {
             pushed += rows.length;
         } else {
             // One "result-row" event per row. Apify trims the push to the run's spending limit and reports it.
+            // Count only "result-row": r.chargedCount also adds the SDK's local, unpriced apify-default-dataset-item tally.
+            const cm = Actor.getChargingManager();
+            const before = cm.getChargedEventCount(EVENT);
             const r = await Actor.pushData(rows, EVENT);
-            const n = r && Number.isFinite(r.chargedCount) ? r.chargedCount : rows.length;
+            const n = cm.getChargedEventCount(EVENT) - before;
             pushed += r && r.eventChargeLimitReached ? n : rows.length;
             charged += n;
             if (r && r.eventChargeLimitReached) {
