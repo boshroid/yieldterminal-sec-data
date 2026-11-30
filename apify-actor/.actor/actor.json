@@ -2,7 +2,7 @@
   "actorSpecification": 1,
   "name": "yieldterminal-earnings-results",
   "title": "SEC Earnings Results API: Revenue, EPS, Net Income",
-  "description": "Quarterly revenue, net income and diluted EPS read from each company's own SEC results filing, with the filing link on every figure. Outlook changes, 8-K events, buybacks and 13F holders too. No API key needed: US$0.02 per row, free samples.",
+  "description": "Quarterly revenue, net income and diluted EPS read from each company's own SEC results filing, with the filing link on every figure. Outlook changes, 8-K events, buybacks, 13F holders, 13D/13G stakes, Form 144 notices and Form 4 filings too. No API key needed: US$0.02 per row, free samples.",
   "version": "0.1",
   "buildTag": "latest",
   "input": "./input_schema.json",

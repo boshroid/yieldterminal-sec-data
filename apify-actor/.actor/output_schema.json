@@ -11,6 +11,11 @@
       "type": "string",
       "title": "Attribution note",
       "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/ATTRIBUTION"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Per-ticker summary (stakes and insiders, free)",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/SUMMARY"
     }
   }
 }

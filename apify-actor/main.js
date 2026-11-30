@@ -1,4 +1,4 @@
-// YieldTerminal Earnings Results (v2, 2026-11-29): SEC-filing earnings data into an Apify dataset, no API key needed.
+// YieldTerminal Earnings Results (v2, 2026-11-29; stakes and insiders added 2026-11-30): SEC-filing earnings data into an Apify dataset, no API key needed.
 // The Actor reads the data with the owner's secret (env var YT_ACTOR_SECRET, set as a secret in the Apify console) and charges
 // per row through Apify's pay-per-event pricing (event "result-row"). Samples and the status check are free and need no secret,
 // so the default input (the NVDA company sample) always runs.
@@ -7,7 +7,7 @@ import { Actor, log } from 'apify';
 import { YieldTerminal, SAMPLE_TICKERS, VERSION } from 'yieldterminal';
 
 const BASE = 'https://yieldterminalpro.com/api/apps/6a44fce3122251d9ebac82ed/functions';
-const UA = `yieldterminal-apify/0.2 (yieldterminal-node/${VERSION})`;
+const UA = `yieldterminal-apify/0.3 (yieldterminal-node/${VERSION})`;
 const EVENT = 'result-row';
 const BULK = 'Bulk history: https://yieldterminalpro.com/dataset (files) or https://yieldterminalpro.com/earnings-api (API).';
 
@@ -19,7 +19,12 @@ const MAX_TICKERS = 50; // tickers per run
 const WINDOW_DAYS = 90; // results, outlook and events by filing day: the last 90 days only
 
 const FREE = new Set(['sample-company', 'sample-results', 'sample-outlook', 'status']);
-const PAID = new Set(['company', 'results', 'outlook', 'events', 'capital', 'risk', '13f', 'capex', 'scorecard']);
+const PAID = new Set(['company', 'results', 'outlook', 'events', 'capital', 'risk', '13f', 'capex', 'scorecard', 'stakes', 'insiders']);
+// Per-ticker context saved free to the key-value store (SUMMARY), never charged as rows.
+const SUMMARY_FIELDS = {
+    stakes: ['as_of', 'window', 'summary', 'latest_stake_by_filer', 'rows_total', 'truncated'],
+    insiders: ['as_of', 'window', 'filings', 'summary', 'rows_total', 'rows_included', 'truncated', 'truncation_note'],
+};
 
 // Arrays in each response that become one dataset item per element: [response field, item kind].
 const ROWS = {
@@ -31,6 +36,8 @@ const ROWS = {
     capital: [['quarters', 'capital']],
     risk: [['added', 'risk_added'], ['removed', 'risk_removed'], ['reworded', 'risk_reworded']],
     events: [['events', 'event']],
+    stakes: [['schedule_13d_13g', 'stake_filing'], ['form_144', 'proposed_sale_notice'], ['late_filing_notices', 'late_filing_notice']],
+    insiders: [['rows', 'form4_row']],
 };
 const HISTORY_FIELDS = new Set(['quarterly_history', 'history_ext', 'quarters']);
 const DATE_KEYS = ['period_end', 'quarter_end', 'period'];
@@ -185,6 +192,7 @@ try {
     const yt = new YieldTerminal({ apiKey: '', timeoutMs: 60_000, userAgent: UA });
     let attributionSaved = false;
     let full = false;
+    const summaries = {};
 
     log.info(`Data set: ${endpoint}${tickers.length ? `, tickers: ${tickers.join(', ')}` : ''}; up to ${maxRows} rows, ${quarters} history quarters.`);
 
@@ -199,6 +207,9 @@ try {
                 ...(body.sample_note ? { sample_note: body.sample_note } : {}),
             });
             attributionSaved = true;
+        }
+        if (SUMMARY_FIELDS[shape] && isObj(body) && body.ticker) {
+            summaries[body.ticker] = Object.fromEntries(SUMMARY_FIELDS[shape].filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
         }
         let rows = toRows(shape, body, sample, quarters);
         if (pushed + rows.length > maxRows) {
@@ -264,6 +275,8 @@ try {
             break;
         case 'company':
         case '13f':
+        case 'stakes':
+        case 'insiders':
             await eachGroup(1, (g) => paidCall({ endpoint, ticker: g[0] }));
             break;
         case 'results':
@@ -307,6 +320,7 @@ try {
             throw new Error(`Unknown data set "${endpoint}".`);
     }
 
+    if (Object.keys(summaries).length) await Actor.setValue('SUMMARY', summaries); // free
     const summary = [`Pushed ${pushed} row(s) from ${calls} call(s)${charged ? `; ${charged} billable row(s)` : ''}.`, ...notes].join(' ');
     log.info(summary);
     await Actor.exit(redact(summary));
