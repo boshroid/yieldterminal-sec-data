@@ -17,6 +17,8 @@ const ticker = z
   .regex(/^\$?[A-Za-z0-9.\-]{1,10}$/, "A ticker symbol such as NVDA or BRK.B")
   .transform((t) => t.replace(/^\$/, "").toUpperCase());
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
+const ITEMS_8K = ["1.01", "1.02", "1.03", "1.05", "2.03", "2.04", "5.02", "5.07"];
+const MATERIAL_ITEMS = ["1.01", "1.02", "1.03", "1.05", "5.07"];
 const usState = z.string().min(2).max(30).describe("US state: 2-letter code (VA) or full name (Virginia)");
 
 /** @param {{ fetchImpl?: typeof fetch, env?: object }} [deps] injectable for tests */
@@ -120,19 +122,89 @@ export function createServer(deps = {}) {
       title: "Get SEC 8-K Events",
       description:
         "Form 8-K filings in which a company reported Item 5.02 (officer or director changes), 2.03 (a new debt " +
-        "obligation) or 2.04 (an accelerated obligation), by ticker or by filing day or range, with the SEC link and " +
-        "the item's first sentence quoted. Role, action and amount fields are keyword matches on the filing text. " +
+        "obligation), 2.04 (an accelerated obligation), or (with item=) 1.01, 1.02, 1.03, 1.05 or 5.07, by ticker or by " +
+        "filing day or range, with the SEC link and the item's first sentence quoted. Role, action and amount fields are " +
+        "keyword matches on the filing text. For agreements, bankruptcy, cybersecurity incidents and votes, " +
+        "get_material_events_8k is the focused tool. " +
         KEY_NOTE,
       inputSchema: {
         ticker: ticker.optional().describe("Ticker; takes precedence over dates"),
         date: day.optional().describe("One filing day YYYY-MM-DD (default: the latest day with rows)"),
         from: day.optional().describe("Range start YYYY-MM-DD, with to (at most 23 business days)"),
         to: day.optional().describe("Range end YYYY-MM-DD"),
-        item: z.enum(["5.02", "2.03", "2.04"]).optional().describe("Only this 8-K item"),
+        item: z.enum(ITEMS_8K).optional().describe("Only this 8-K item"),
       },
       annotations: { title: "Get SEC 8-K Events", ...READ_ONLY },
     },
     async (a) => yt("events", a),
+  );
+
+  server.registerTool(
+    "get_material_events_8k",
+    {
+      title: "Get Material 8-K Events",
+      description:
+        "Form 8-K filings in which a company reported Item 1.01 (entry into a material definitive agreement), 1.02 " +
+        "(termination of one), 1.03 (bankruptcy or receivership), 1.05 (a material cybersecurity incident) or 5.07 " +
+        "(shareholder vote results), by ticker or by filing day or range. Each row: ticker, CIK, accession, filed date, " +
+        "the items, the SEC link and the item's first sentence quoted. Item fields are copied from the filing text or are " +
+        "keyword matches: agreement names and the parties after \"entered into ... with\" (1.01/1.02), court and chapter " +
+        "(1.03), dates, the discovery and impact sentences and the first 1,500 characters (1.05), and the vote tables " +
+        `with every cell as filed (5.07). Nothing is characterised beyond what the filing says. ${KEY_NOTE}`,
+      inputSchema: {
+        ticker: ticker.optional().describe("Ticker; takes precedence over dates"),
+        date: day.optional().describe("One filing day YYYY-MM-DD (default: the latest day with rows)"),
+        from: day.optional().describe("Range start YYYY-MM-DD, with to (at most 23 business days)"),
+        to: day.optional().describe("Range end YYYY-MM-DD"),
+        item: z.enum(MATERIAL_ITEMS).optional().describe("Only this item; default all five"),
+      },
+      annotations: { title: "Get Material 8-K Events", ...READ_ONLY },
+    },
+    async ({ item, ...a }) => {
+      const r = await yt("events8k", { ...a, item });
+      if (item || r.isError) return r;
+      // No item given: keep only the five material items (the endpoint also serves 2.03, 2.04 and 5.02).
+      try {
+        const j = JSON.parse(r.content[0].text);
+        const d = j.data || {};
+        const keep = (rows) => (Array.isArray(rows) ? rows.filter((x) => MATERIAL_ITEMS.includes(x.item)) : rows);
+        if (Array.isArray(d.events)) { d.events = keep(d.events); d.count = d.events.length; }
+        j.items_shown = MATERIAL_ITEMS;
+        return { content: [{ type: "text", text: JSON.stringify(j, null, 1) }] };
+      } catch {
+        return r;
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_shares_outstanding",
+    {
+      title: "Get Shares Outstanding and Public Float",
+      description:
+        "Shares outstanding (dei:EntityCommonStockSharesOutstanding, with the as-of date the company gives) and public " +
+        "float (dei:EntityPublicFloat, the U.S. dollar figure the company reports on its 10-K cover) exactly as reported " +
+        "on the cover pages of the company's own 10-K and 10-Q filings, with the full history and each filing's SEC link. " +
+        "Companies that report share classes separately get one figure per class, never added together. Nothing is " +
+        `computed from market prices. ${KEY_NOTE}`,
+      inputSchema: { ticker: ticker.describe("Ticker symbol, e.g. GOOG") },
+      annotations: { title: "Get Shares Outstanding", ...READ_ONLY },
+    },
+    async ({ ticker: t }) => yt("shares", { ticker: t }),
+  );
+
+  server.registerTool(
+    "get_subsidiaries",
+    {
+      title: "Get Subsidiaries (Exhibit 21)",
+      description:
+        "The subsidiary list a company filed as Exhibit 21 to its latest Form 10-K: each name and jurisdiction as " +
+        "written in the exhibit, with the exhibit URL, the 10-K filing date and accession. Companies may omit " +
+        `subsidiaries that are not significant, so this is the list as filed. ${KEY_NOTE}`,
+      inputSchema: { ticker: ticker.describe("Ticker symbol, e.g. AAPL") },
+      annotations: { title: "Get Subsidiaries", ...READ_ONLY },
+    },
+    async ({ ticker: t }) => yt("subsidiaries", { ticker: t }),
   );
 
   server.registerTool(

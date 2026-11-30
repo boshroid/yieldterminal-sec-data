@@ -27,10 +27,11 @@ async function connect(deps) {
 
 const parse = (r) => JSON.parse(r.content[0].text);
 
-test("lists 13 read-only tools with descriptions", async () => {
+test("lists 16 read-only tools with descriptions", async () => {
   const client = await connect({ fetchImpl: fakeFetch(200, {}), env: {} });
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 13);
+  assert.equal(tools.length, 16);
+  for (const n of ["get_material_events_8k", "get_shares_outstanding", "get_subsidiaries"]) assert.ok(tools.some((t) => t.name === n), n);
   for (const t of tools) {
     assert.ok(t.description.length > 60, t.name);
     assert.equal(t.annotations.readOnlyHint, true, t.name);
@@ -97,5 +98,48 @@ test("bad ticker is rejected before any call", async () => {
   const client = await connect({ fetchImpl: f, env: {} });
   const r = await client.callTool({ name: "get_company_history", arguments: { ticker: "NOT A TICKER!" } });
   assert.equal(r.isError, true);
+  assert.equal(f.calls.length, 0);
+});
+
+test("0.2.0 tools: shares and subsidiaries call their endpoints with the key", async () => {
+  const f = fakeFetch(200, { endpoint: "shares", ticker: "GOOG" });
+  const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  await client.callTool({ name: "get_shares_outstanding", arguments: { ticker: "goog" } });
+  await client.callTool({ name: "get_subsidiaries", arguments: { ticker: "$AAPL" } });
+  assert.match(f.calls[0].url, /data-api\?endpoint=shares&ticker=GOOG$/);
+  assert.match(f.calls[1].url, /data-api\?endpoint=subsidiaries&ticker=AAPL$/);
+  assert.equal(f.calls[1].init.headers["x-api-key"], FAKE_KEY);
+});
+
+test("get_material_events_8k: item passes through; without item only the five material items are kept", async () => {
+  const body = { endpoint: "events", ticker: "X", count: 3, events: [{ item: "1.05" }, { item: "5.02" }, { item: "5.07" }] };
+  const f = fakeFetch(200, body);
+  const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  await client.callTool({ name: "get_material_events_8k", arguments: { date: "2026-11-25", item: "1.05" } });
+  assert.match(f.calls[0].url, /endpoint=events8k&date=2026-11-25&item=1\.05$/);
+  const r = await client.callTool({ name: "get_material_events_8k", arguments: { ticker: "X" } });
+  assert.match(f.calls[1].url, /endpoint=events8k&ticker=X$/);
+  const j = parse(r);
+  assert.deepEqual(j.data.events.map((e) => e.item), ["1.05", "5.07"]);
+  assert.equal(j.data.count, 2);
+});
+
+test("get_material_events_8k rejects an item outside the five", async () => {
+  const f = fakeFetch(200, {});
+  const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  const r = await client.callTool({ name: "get_material_events_8k", arguments: { item: "5.02" } });
+  assert.equal(r.isError, true);
+  assert.equal(f.calls.length, 0);
+});
+
+test("no key: the new tools explain how to get a key without calling the API", async () => {
+  const f = fakeFetch(200, {});
+  const client = await connect({ fetchImpl: f, env: {} });
+  for (const name of ["get_shares_outstanding", "get_subsidiaries"]) {
+    const r = await client.callTool({ name, arguments: { ticker: "AAPL" } });
+    assert.equal(parse(r).code, "no_key");
+  }
+  const r = await client.callTool({ name: "get_material_events_8k", arguments: {} });
+  assert.equal(parse(r).code, "no_key");
   assert.equal(f.calls.length, 0);
 });

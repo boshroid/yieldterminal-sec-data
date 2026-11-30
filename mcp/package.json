@@ -1,7 +1,7 @@
 {
   "name": "yieldterminal-mcp",
-  "version": "0.1.0",
-  "description": "Open-source (MIT) MCP server: SEC-checked earnings, company history, insider trades (Form 4), 13D/13G stakes, Form 144 notices, 13F holders and 8-K events from YieldTerminal Pro, plus US data center projects, large-load tariffs and hearings from VibeWright. Bring your own API key.",
+  "version": "0.2.0",
+  "description": "Open-source (MIT) MCP server: SEC-checked earnings, company history, insider trades (Form 4), 13D/13G stakes, Form 144 notices, 13F holders, 8-K events (material agreements, bankruptcy, cybersecurity incidents, shareholder votes), shares outstanding and public float, and Exhibit 21 subsidiaries from YieldTerminal Pro, plus US data center projects, large-load tariffs and hearings from VibeWright. Bring your own API key.",
   "mcpName": "io.github.boshroid/yieldterminal-mcp",
   "type": "module",
   "main": "./src/index.js",
@@ -14,7 +14,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "start": "node src/cli.js",
@@ -39,7 +39,13 @@
     "form-144",
     "financial-data",
     "data-centers",
-    "utility-tariffs"
+    "utility-tariffs",
+    "8-k",
+    "cybersecurity",
+    "shares-outstanding",
+    "public-float",
+    "subsidiaries",
+    "exhibit-21"
   ],
   "author": "YieldTerminal Pro <yieldterminalpro@gmail.com>",
   "license": "MIT",

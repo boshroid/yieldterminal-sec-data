@@ -1,7 +1,8 @@
 # yieldterminal-mcp
 
-Ask your agent for any company's SEC-checked earnings, insider buys, 13D/13G stakes, Form 144 notices and 13F holders,
-or for US data center projects, large-load utility tariffs and upcoming hearings. Every row comes with the public
+Ask your agent for any company's SEC-checked earnings, insider buys, 13D/13G stakes, Form 144 notices, 13F holders, 8-K material events
+(agreements, bankruptcy, cybersecurity incidents, shareholder votes), shares outstanding and subsidiaries, or for US data center
+projects, large-load utility tariffs and upcoming hearings. Every row comes with the public
 record it was read from.
 
 An open-source (MIT) [Model Context Protocol](https://modelcontextprotocol.io) server for Claude Desktop, Claude Code,
@@ -14,7 +15,7 @@ rows, and all three data center tools.
 
 ## Install
 
-You need Node.js 18 or later; 20+ is recommended.
+You need Node.js 20 or later.
 
 **Claude Code**
 
@@ -77,7 +78,10 @@ question is what that costs you.
 | `get_insider_trades` | Form 4 rows for the last 365 days and a 90/365-day buy and sell summary | Key |
 | `get_ownership_stakes` | 13D/13G stakes, Form 144 proposed-sale notices, NT 10-K/10-Q late-filing notices | Key |
 | `get_13f_holders` | Tracked managers holding the ticker in their latest 13F filings vs the prior quarter | Key |
-| `get_sec_filings` | 8-K Items 5.02 (officers), 2.03 (new debt) and 2.04 (accelerated debt), by ticker or day | Key |
+| `get_sec_filings` | 8-K Items 5.02 (officers), 2.03 (new debt) and 2.04 (accelerated debt), by ticker or day (any item with `item=`) | Key |
+| `get_material_events_8k` | 8-K Items 1.01 and 1.02 (material agreements and terminations), 1.03 (bankruptcy or receivership), 1.05 (cybersecurity incidents) and 5.07 (shareholder votes, with the vote tables as filed), by ticker or day | Key |
+| `get_shares_outstanding` | Shares outstanding and public float as reported on 10-K/10-Q covers, with history; per class where reported that way | Key |
+| `get_subsidiaries` | The Exhibit 21 subsidiary list (name, jurisdiction) from the latest 10-K, with the exhibit link | Key |
 | `get_capital_returns` | Buybacks, dividends, share count and dilution per quarter from XBRL | Key |
 | `get_risk_factor_changes` | 10-K risk-factor headings added, removed and reworded | Key |
 | `get_datacenter_projects` | US data center projects named in a primary record, by state, county, company, ticker or status | Free |
