@@ -1,0 +1,17 @@
+# Smithery config for a local stdio server (classic smithery.yaml format).
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      yieldterminalApiKey:
+        type: string
+        description: "Optional YieldTerminal Pro API key. Without it the free sample and the data center tools still work. Free key or $10 credit pack: https://yieldterminalpro.com/developers"
+  commandFunction: |-
+    (config) => ({
+      command: "npx",
+      args: ["-y", "yieldterminal-mcp"],
+      env: config.yieldterminalApiKey ? { YIELDTERMINAL_API_KEY: config.yieldterminalApiKey } : {}
+    })
+  exampleConfig:
+    yieldterminalApiKey: ""

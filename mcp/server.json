@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.boshroid/yieldterminal-mcp",
+  "title": "YieldTerminal SEC data",
+  "description": "SEC-checked earnings, Form 4 insiders, 13D/13G, Form 144, 13F, plus US data center tariffs",
+  "websiteUrl": "https://yieldterminalpro.com/developers",
+  "repository": {
+    "url": "https://github.com/boshroid/yieldterminal-sec-data",
+    "source": "github",
+    "subfolder": "mcp"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "yieldterminal-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "YIELDTERMINAL_API_KEY",
+          "description": "Your YieldTerminal Pro API key (optional; free sample works without it). Free key or $10 credit pack: https://yieldterminalpro.com/developers",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
