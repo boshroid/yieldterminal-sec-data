@@ -1,7 +1,7 @@
 // HTTP layer: calls the YieldTerminal Pro data API with the user's own key, and VibeWright's public
 // data center functions. No data is bundled in this package; everything comes from the live APIs.
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 export const API_KEY_ENV = "YIELDTERMINAL_API_KEY";
 
 export const YT_BASE_URL =

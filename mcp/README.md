@@ -79,7 +79,7 @@ question is what that costs you.
 | `get_ownership_stakes` | 13D/13G stakes, Form 144 proposed-sale notices, NT 10-K/10-Q late-filing notices | Key |
 | `get_13f_holders` | Tracked managers holding the ticker in their latest 13F filings vs the prior quarter | Key |
 | `get_sec_filings` | 8-K Items 5.02 (officers), 2.03 (new debt) and 2.04 (accelerated debt), by ticker or day (any item with `item=`) | Key |
-| `get_material_events_8k` | 8-K Items 1.01 and 1.02 (material agreements and terminations), 1.03 (bankruptcy or receivership), 1.05 (cybersecurity incidents) and 5.07 (shareholder votes, with the vote tables as filed), by ticker or day | Key |
+| `get_material_events_8k` | 8-K Items 1.01 and 1.02 (material agreements and terminations), 1.03 (bankruptcy or receivership), 1.05 (cybersecurity incidents, with each 8-K/A amendment linked to the original), 4.01 (auditor changes: former and new firm as written), 4.02 (non-reliance notices: periods named, as reported) and 5.07 (shareholder votes, with the vote tables as filed), by ticker or day | Key |
 | `get_shares_outstanding` | Shares outstanding and public float as reported on 10-K/10-Q covers, with history; per class where reported that way | Key |
 | `get_subsidiaries` | The Exhibit 21 subsidiary list (name, jurisdiction) from the latest 10-K, with the exhibit link | Key |
 | `get_capital_returns` | Buybacks, dividends, share count and dilution per quarter from XBRL | Key |

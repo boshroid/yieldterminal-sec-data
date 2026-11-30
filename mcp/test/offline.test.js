@@ -101,7 +101,7 @@ test("bad ticker is rejected before any call", async () => {
   assert.equal(f.calls.length, 0);
 });
 
-test("0.2.0 tools: shares and subsidiaries call their endpoints with the key", async () => {
+test("0.2.0+ tools: shares and subsidiaries call their endpoints with the key", async () => {
   const f = fakeFetch(200, { endpoint: "shares", ticker: "GOOG" });
   const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
   await client.callTool({ name: "get_shares_outstanding", arguments: { ticker: "goog" } });
@@ -111,8 +111,8 @@ test("0.2.0 tools: shares and subsidiaries call their endpoints with the key", a
   assert.equal(f.calls[1].init.headers["x-api-key"], FAKE_KEY);
 });
 
-test("get_material_events_8k: item passes through; without item only the five material items are kept", async () => {
-  const body = { endpoint: "events", ticker: "X", count: 3, events: [{ item: "1.05" }, { item: "5.02" }, { item: "5.07" }] };
+test("get_material_events_8k: item passes through; without item only the seven material items are kept", async () => {
+  const body = { endpoint: "events", ticker: "X", count: 5, events: [{ item: "1.05" }, { item: "5.02" }, { item: "4.01" }, { item: "4.02" }, { item: "5.07" }] };
   const f = fakeFetch(200, body);
   const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
   await client.callTool({ name: "get_material_events_8k", arguments: { date: "2026-11-25", item: "1.05" } });
@@ -120,11 +120,22 @@ test("get_material_events_8k: item passes through; without item only the five ma
   const r = await client.callTool({ name: "get_material_events_8k", arguments: { ticker: "X" } });
   assert.match(f.calls[1].url, /endpoint=events8k&ticker=X$/);
   const j = parse(r);
-  assert.deepEqual(j.data.events.map((e) => e.item), ["1.05", "5.07"]);
-  assert.equal(j.data.count, 2);
+  assert.deepEqual(j.data.events.map((e) => e.item), ["1.05", "4.01", "4.02", "5.07"]);
+  assert.equal(j.data.count, 4);
 });
 
-test("get_material_events_8k rejects an item outside the five", async () => {
+test("0.3.0: get_material_events_8k accepts 4.01 and 4.02", async () => {
+  const f = fakeFetch(200, { endpoint: "events", count: 0, events: [] });
+  const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  for (const item of ["4.01", "4.02"]) {
+    const r = await client.callTool({ name: "get_material_events_8k", arguments: { ticker: "X", item } });
+    assert.notEqual(r.isError, true);
+  }
+  assert.match(f.calls[0].url, /endpoint=events8k&ticker=X&item=4\.01$/);
+  assert.match(f.calls[1].url, /endpoint=events8k&ticker=X&item=4\.02$/);
+});
+
+test("get_material_events_8k rejects an item outside the seven", async () => {
   const f = fakeFetch(200, {});
   const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
   const r = await client.callTool({ name: "get_material_events_8k", arguments: { item: "5.02" } });

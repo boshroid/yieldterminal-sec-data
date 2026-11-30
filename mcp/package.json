@@ -1,6 +1,6 @@
 {
   "name": "yieldterminal-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Open-source (MIT) MCP server: SEC-checked earnings, company history, insider trades (Form 4), 13D/13G stakes, Form 144 notices, 13F holders, 8-K events (material agreements, bankruptcy, cybersecurity incidents, shareholder votes), shares outstanding and public float, and Exhibit 21 subsidiaries from YieldTerminal Pro, plus US data center projects, large-load tariffs and hearings from VibeWright. Bring your own API key.",
   "mcpName": "io.github.boshroid/yieldterminal-mcp",
   "type": "module",
