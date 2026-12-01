@@ -1,5 +1,9 @@
 # yieldterminal-sec-data
 
+[![GitHub stars](https://img.shields.io/github/stars/boshroid/yieldterminal-sec-data?style=social)](https://github.com/boshroid/yieldterminal-sec-data) [![npm](https://img.shields.io/npm/v/yieldterminal-mcp)](https://www.npmjs.com/package/yieldterminal-mcp)
+
+If this saves you time, a star on GitHub helps other developers find it.
+
 Quarterly revenue, net income and diluted EPS read from companies' SEC results filings, with the filing link and
 cross-check flags on every figure. This repository holds runnable examples for the
 [YieldTerminal Pro](https://yieldterminalpro.com) Earnings Data API, the MCP connector setup, a copy of the OpenAPI

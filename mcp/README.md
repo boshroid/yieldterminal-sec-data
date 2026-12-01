@@ -1,5 +1,9 @@
 # yieldterminal-mcp
 
+[![GitHub stars](https://img.shields.io/github/stars/boshroid/yieldterminal-sec-data?style=social)](https://github.com/boshroid/yieldterminal-sec-data) [![npm](https://img.shields.io/npm/v/yieldterminal-mcp)](https://www.npmjs.com/package/yieldterminal-mcp)
+
+If this saves you time, a star on GitHub helps other developers find it.
+
 Ask your agent for any company's SEC-checked earnings, insider buys, 13D/13G stakes, Form 144 notices, 13F holders, 8-K material events
 (agreements, bankruptcy, cybersecurity incidents, shareholder votes), shares outstanding and subsidiaries, or for US data center
 projects, large-load utility tariffs and upcoming hearings. Every row comes with the public
