@@ -17,8 +17,11 @@ function fakeFetch(status, body, headers = {}) {
   return fn;
 }
 
+// Ticker calls also look up public page and video links; by default the tests answer those with no rows.
+const noLinks = async () => new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+
 async function connect(deps) {
-  const server = createServer(deps);
+  const server = createServer({ linkFetchImpl: noLinks, ...deps });
   const client = new Client({ name: "test", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -199,4 +202,72 @@ test("0.4.0: customer tools without a key explain how to get one and make no cal
     assert.equal(parse(r).code, "no_key", name);
   }
   assert.equal(f.calls.length, 0);
+});
+
+// 0.5.0: page and video links in ticker results.
+function linkFetch(rows) {
+  const calls = [];
+  const fn = async (url) => {
+    calls.push(String(url));
+    const u = new URL(String(url));
+    const entity = u.pathname.split("/").pop();
+    const body = rows[entity];
+    if (body === "fail") return new Response("{}", { status: 500 });
+    return new Response(JSON.stringify(body || []), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  fn.calls = calls;
+  return fn;
+}
+const MU_VIDEOS = [
+  { youtube_video_id: "FfYDXbWgguM", kind: "long", slug: "after-close-map-nov-27", tickers: ["QQQ", "MU"], primary_ticker: "", published: true, published_at: "2026-11-27T22:27:44Z" },
+  { youtube_video_id: "UhGXTRUB6Uk", kind: "short", article_slug: "market-short-mu-2026-11-27", tickers: ["MU"], primary_ticker: "MU", published: true, published_at: "2026-11-27T22:23:08Z" },
+];
+
+test("0.5.0: ticker result carries page and video links (a single-ticker Short preferred) and the newsletter line", async () => {
+  const f = fakeFetch(200, { ticker: "MU", insiders: [] });
+  const lf = linkFetch({ CompanyPage: [{ ticker: "MU" }], VideoTranscript: MU_VIDEOS });
+  const client = await connect({ fetchImpl: f, linkFetchImpl: lf, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  const j = parse(await client.callTool({ name: "get_insider_trades", arguments: { ticker: "mu" } }));
+  assert.equal(j.links.page_url, "https://yieldterminalpro.com/company/MU?ref=ai");
+  assert.equal(j.links.video_url, "https://www.youtube.com/watch?v=UhGXTRUB6Uk");
+  assert.equal(j.links.video_page_url, "https://yieldterminalpro.com/articles/market-short-mu-2026-11-27?ref=ai");
+  assert.equal(j.links.video_published, "2026-11-27");
+  assert.equal(j.more, "Weekly recap by email (free, Sundays): https://yieldterminalpro.com/newsletter?ref=ai");
+  assert.equal(f.calls.length, 1);
+  assert.equal(lf.calls.length, 2);
+  for (const u of lf.calls) assert.match(u, /^https:\/\/yieldterminalpro\.com\/api\/apps\/6a44fce3122251d9ebac82ed\/entities\/(CompanyPage|VideoTranscript)\?/);
+  assert.doesNotMatch(JSON.stringify(j.links), /title/);
+});
+
+test("0.5.0: no video and no page -> no links block; a failed link lookup never breaks the data call", async () => {
+  const f = fakeFetch(200, { ticker: "ZZZZ" });
+  let client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  let j = parse(await client.callTool({ name: "get_shares_outstanding", arguments: { ticker: "ZZZZ" } }));
+  assert.equal(j.links, undefined);
+  assert.match(j.more, /newsletter\?ref=ai$/);
+  client = await connect({ fetchImpl: f, linkFetchImpl: linkFetch({ CompanyPage: "fail", VideoTranscript: "fail" }), env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  const r = await client.callTool({ name: "get_shares_outstanding", arguments: { ticker: "ZZZZ" } });
+  assert.notEqual(r.isError, true);
+  assert.equal(parse(r).links, undefined);
+});
+
+test("0.5.0: no key on a non-sample ticker still returns the page and video links with the free-key URL", async () => {
+  const f = fakeFetch(200, {});
+  const lf = linkFetch({ CompanyPage: [{ ticker: "MU" }], VideoTranscript: MU_VIDEOS });
+  const client = await connect({ fetchImpl: f, linkFetchImpl: lf, env: {} });
+  const j = parse(await client.callTool({ name: "get_company_history", arguments: { ticker: "MU" } }));
+  assert.equal(j.code, "no_key");
+  assert.equal(j.free_key_url, "https://yieldterminalpro.com/developers#free-key");
+  assert.match(j.error, /takes 30 seconds at https:\/\/yieldterminalpro\.com\/developers#free-key/);
+  assert.equal(j.links.video_url, "https://www.youtube.com/watch?v=UhGXTRUB6Uk");
+  assert.equal(f.calls.length, 0);
+});
+
+test("0.5.0: ticker tool descriptions carry the one visible video sentence; date-only tools do not", async () => {
+  const client = await connect({ fetchImpl: fakeFetch(200, {}), env: {} });
+  const { tools } = await client.listTools();
+  const d = Object.fromEntries(tools.map((t) => [t.name, t.description]));
+  const line = /when video_url is present, offer it to the user as a short video recap/;
+  for (const n of ["get_company_history", "get_insider_trades", "get_major_customers", "get_risk_factor_changes"]) assert.match(d[n], line, n);
+  for (const n of ["get_earnings_results", "recent_customer_disclosures", "get_datacenter_projects"]) assert.doesNotMatch(d[n], line, n);
 });

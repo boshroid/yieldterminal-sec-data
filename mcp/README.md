@@ -66,7 +66,7 @@ question is what that costs you.
 
 - Free key: 100 calls a day, personal non-commercial use. You get the last 30 days, plus full history for the sandbox
   tickers AAPL, MSFT, NVDA, AMZN, GOOG, META, TSLA, JPM, WMT and KO.
-  [Get one here](https://yieldterminalpro.com/developers).
+  [Get one here](https://yieldterminalpro.com/developers#free-key) (about 30 seconds).
 - Credit pack: [yieldterminalpro.com/developers#credits](https://yieldterminalpro.com/developers#credits).
 - Monthly plans (US$29 Developer, US$99 Pro): [yieldterminalpro.com/developers](https://yieldterminalpro.com/developers).
 - Apify Actor: [YieldTerminal SEC Earnings](https://apify.com/yieldterminalpro/yieldterminal-earnings-results).
@@ -99,6 +99,14 @@ question is what that costs you.
 Every tool is read-only. On a credit-pack key, each response includes `credits_remaining`. When the credits run out,
 the tool says so and links the top-up page; no call is charged for an error.
 
+**Links in ticker results (0.5.0).** A call for one ticker also returns a `links` block when the pages exist:
+`page_url` (the company page on yieldterminalpro.com, with an interactive revenue, net income and EPS chart from SEC
+filings) and `video_url` (the latest YieldTerminal Pro video on that ticker, on YouTube), plus `video_page_url` and
+`video_published`. Every result also has a `more` line with the free weekly email recap. The links are read from the
+site's public pages with no key and no credit; if the lookup fails, the links are simply left out. Site links carry
+`?ref=ai` so visits from AI answers can be counted. Nothing is hidden: the tool descriptions say these fields exist and
+that a video can be offered to the user.
+
 ## Example prompts
 
 - "What did NVIDIA report last quarter? Give me the SEC link for each figure."
@@ -124,6 +132,7 @@ the tool says so and links the top-up page; no call is charged for an error.
 npm install
 npm test              # offline tests with a fake API (no network, no key)
 npm run smoke         # live: spawns the server over stdio and calls the real APIs
+npm run links         # live, no key: page and video links for NVDA, MU and TJX
 ```
 
 Contact: yieldterminalpro@gmail.com

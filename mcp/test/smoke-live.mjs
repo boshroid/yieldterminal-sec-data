@@ -29,7 +29,7 @@ async function check(name, args, expect) {
 
 const { tools } = await client.listTools();
 console.log(`tools: ${tools.length} (${tools.map((t) => t.name).join(", ")})`);
-if (tools.length !== 13) failures++;
+if (tools.length !== 19) failures++;
 
 await check("get_data_status", {}, (r, j) => !r.isError && j.data.ok === true && j.api_key_set === hasKey);
 if (!hasKey) {
