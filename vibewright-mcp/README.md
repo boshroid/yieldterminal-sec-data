@@ -73,6 +73,8 @@ what that costs you.
 | `get_wages` | Offered wages on certified H-1B / H-1B1 / E-3 applications by employer or occupation; Canada Job Bank wages |
 | `get_local_business` | Establishments, employees, payroll and growth for 40 Main Street industries in the 100 largest US counties |
 | `get_gpu_power_cost` | What GPUs cost in electricity to run, by ZIP or state |
+| `get_exposure` | Which SEC filers name a company as a 10%+ customer (quoted from their 10-K/10-Q, with match confidence), plus its distress-type 8-K history |
+| `recent_exposure_events` | Latest 8-K Items 1.02/1.03/1.05/4.01/4.02 at companies other filers name as a major customer, with who was exposed |
 | `get_server_info` | Datasets, sources, row cap, whether a key is set, and where the paid files are. No network call |
 
 Every tool is read-only. Every reply is JSON with:

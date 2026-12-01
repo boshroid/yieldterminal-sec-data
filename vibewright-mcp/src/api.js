@@ -1,7 +1,7 @@
 // HTTP layer: calls VibeWright's public read-only data functions. No data is bundled in this package; every answer
 // comes from the live functions at the moment you ask. Free and keyless today, at most 25 rows per call.
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 export const API_KEY_ENV = "VIBEWRIGHT_API_KEY";
 export const MAX_ROWS = 25;
 export const SITE = "https://vibe-wright.com";
@@ -74,6 +74,17 @@ export const DATASETS = Object.freeze({
     hub: `${SITE}/business-data`,
     method: `${SITE}/business-data/method`,
     paid: soon(`${SITE}/business-data`, `${SITE}/business-data/before-you-buy`),
+  },
+  exposure: {
+    vintage: "SEC EDGAR Form 8-K items since Sep 2023 and 10-K/10-Q customer-concentration disclosures since 2021; rebuilt each weekday",
+    name: "VibeWright supplier exposure (SEC Form 8-K Items 1.02, 1.03, 1.05, 4.01, 4.02 joined to the 10%+ customer disclosures in other filers' 10-K and 10-Q filings)",
+    hub: `${SITE}/exposure`,
+    method: `${SITE}/exposure-method`,
+    paid: {
+      status: "on sale",
+      offer: "Supplier exposure report, one company: US$49 one time, emailed within one business day. Alerts: coming soon.",
+      page: `${SITE}/exposure`,
+    },
   },
   gpu_power: {
     vintage: "Vendor board-power specs; EIA-861 2025 utility prices and the latest EIA Electric Power Monthly state averages",

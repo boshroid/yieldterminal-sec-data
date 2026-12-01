@@ -47,11 +47,11 @@ const ARGS = {
   get_local_business: { industry: "car wash" },
 };
 
-test("lists 11 read-only tools with descriptions", async () => {
+test("lists 13 read-only tools with descriptions", async () => {
   const client = await connect({ fetchImpl: fakeFetch(200, {}), env: {} });
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 11);
-  for (const n of [...Object.keys(TOOLS), "get_server_info"]) assert.ok(tools.some((t) => t.name === n), n);
+  assert.equal(tools.length, 13);
+  for (const n of [...Object.keys(TOOLS), "get_server_info", "get_exposure", "recent_exposure_events"]) assert.ok(tools.some((t) => t.name === n), n);
   for (const t of tools) {
     assert.ok(t.description.length > 60, t.name);
     assert.equal(t.annotations.readOnlyHint, true, t.name);
@@ -151,5 +151,24 @@ test("get_server_info makes no network call", async () => {
   assert.equal(j.api_key_set, false);
   assert.equal(j.server, "vibewright-mcp");
   assert.ok(j.datasets.utility_rates && j.datasets.contractors);
+  assert.equal(f.calls.length, 0);
+});
+
+test("exposure tools POST to mcp-exposure with the right mode", async () => {
+  for (const [name, args, mode] of [["get_exposure", { ticker: "UNH" }, "company"], ["recent_exposure_events", { days: 30 }, "events"]]) {
+    const f = fakeFetch(200, { kind: mode, as_of: "2026-12-01" });
+    const client = await connect({ fetchImpl: f, env: {} });
+    const r = await client.callTool({ name, arguments: args });
+    assert.notEqual(r.isError, true, name);
+    assert.match(f.calls[0].url, /\/functions\/mcp-exposure$/, name);
+    assert.deepEqual(JSON.parse(f.calls[0].init.body), { mode, ...args }, name);
+    const j = parse(r);
+    assert.equal(j.source.url, "https://vibe-wright.com/exposure");
+    assert.equal(j.as_of, "2026-12-01");
+  }
+  const f = fakeFetch(200, {});
+  const client = await connect({ fetchImpl: f, env: {} });
+  const r = await client.callTool({ name: "get_exposure", arguments: {} });
+  assert.equal(r.isError, true);
   assert.equal(f.calls.length, 0);
 });

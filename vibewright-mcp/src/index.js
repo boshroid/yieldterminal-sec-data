@@ -1,6 +1,6 @@
 // vibewright-mcp: an MCP server (stdio) for VibeWright's public-records data: US data center projects, large-load
 // tariffs and hearings, utility rate cards, contractor licences, nonprofits, H-1B wages, local business counts and
-// GPU power cost. MIT licensed. The data stays behind VibeWright's functions; this is only the access layer.
+// GPU power cost, and supplier exposure to 8-K distress filings. MIT licensed. The data stays behind VibeWright's functions; this is only the access layer.
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -206,6 +206,56 @@ export function createServer(deps = {}) {
       price_cents_per_kwh: z.number().min(0).max(200).optional().describe("Your own price from your bill, cents per kWh"),
     },
     vw("mcp-gpu-power-cost", "gpu_power"),
+  );
+
+  const item = z.enum(["1.02", "1.03", "1.05", "4.01", "4.02"]);
+  const EXPOSURE =
+    "Each link quotes the supplier's own 10-K/10-Q (the sentence or the XBRL fact), gives the share, period and filing URL, and " +
+    "shows how the customer name was matched to an SEC filer with a confidence score; matches under 0.80 are held back and only " +
+    "counted. Public filings only; not investment or credit advice; a missing supplier is not evidence of no exposure (below " +
+    `10% nothing has to be disclosed). ${FREE}`;
+
+  tool(
+    "get_exposure",
+    "Get Supplier Exposure to a Company",
+    "Which SEC filers name a company as a major customer (10%+ of revenue or receivables) in their latest 10-K or 10-Q, plus " +
+      "the company's distress-type 8-K filings since Sep 2023 (Items 1.02, 1.03, 1.05, 4.01, 4.02) with how many suppliers " +
+      `were exposed each time. Pass company (name), ticker or cik. ${EXPOSURE}`,
+    {
+      company: text(80, 'Company name, e.g. "Cencora"').optional(),
+      ticker: text(10, "Ticker, e.g. UNH").optional(),
+      cik: z.number().int().min(1).max(99999999).optional().describe("SEC CIK, e.g. 731766"),
+      limit: limit(10),
+    },
+    async (a) => {
+      if (!a.company && !a.ticker && !a.cik) return fail("Pass company, ticker or cik.", { code: "bad_args" });
+      return callVibeWright("mcp-exposure", "exposure", { mode: "company", ...a }, deps);
+    },
+  );
+
+  tool(
+    "recent_exposure_events",
+    "Get Recent Supplier Exposure Events",
+    "The latest exposure events, newest first: a public company filed a Form 8-K under Item 1.02 (material agreement " +
+      "terminated), 1.03 (bankruptcy), 1.05 (cyber incident), 4.01 (auditor change) or 4.02 (non-reliance), and other SEC filers " +
+      "had named it as a 10%+ customer before the filing. Each event quotes the 8-K item and lists the exposed suppliers and the " +
+      "second-degree filers that depend on them. Routine 1.02 filings (credit facility, merger or plan agreements) are left " +
+      `out unless include_routine is true. They are rare: about a dozen substantive ones from Sep 2023 to Nov 2026. ${EXPOSURE}`,
+    {
+      type: z
+        .enum(["distress", "leadership", "customer_loss", "all"])
+        .optional()
+        .describe(
+          "distress (default): the 8-K items above. leadership: an 8-K 5.02 CEO/CFO change at a company other filers name as a " +
+            "major customer (a leadership change, not a distress signal). customer_loss: a supplier's own 8-K says a major customer " +
+            "ended, cut back or did not renew (keyword match; read the quote). all: every type.",
+        ),
+      days: z.number().int().min(1).max(1200).optional().describe("Look back this many days, 1 to 1200. Default 90."),
+      item: item.optional().describe("Only this 8-K item"),
+      include_routine: z.boolean().optional().describe("Also return routine 1.02 filings (credit facility, merger, plan)"),
+      limit: limit(10),
+    },
+    async (a) => callVibeWright("mcp-exposure", "exposure", { mode: "events", ...a }, deps),
   );
 
   tool(

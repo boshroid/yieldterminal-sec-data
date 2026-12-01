@@ -1,7 +1,7 @@
 {
   "name": "vibewright-mcp",
-  "version": "0.1.0",
-  "description": "Open-source (MIT) MCP server for VibeWright public-records data: US data center projects, large-load utility tariffs and hearings, electric utility rate cards, contractor licences (business entities), nonprofits (Form 990 / T3010), H-1B offered wages, local business counts and GPU power cost. Free, no key, every row with its source and as-of date.",
+  "version": "0.2.0",
+  "description": "Open-source (MIT) MCP server for VibeWright public-records data: US data center projects, large-load utility tariffs and hearings, electric utility rate cards, contractor licences (business entities), nonprofits (Form 990 / T3010), H-1B offered wages, local business counts, GPU power cost and supplier exposure to SEC 8-K distress filings. Free, no key, every row with its source and as-of date.",
   "mcpName": "io.github.boshroid/vibewright-mcp",
   "type": "module",
   "main": "./src/index.js",
