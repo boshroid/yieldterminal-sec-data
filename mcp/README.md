@@ -86,6 +86,9 @@ question is what that costs you.
 | `get_material_events_8k` | 8-K Items 1.01 and 1.02 (material agreements and terminations), 1.03 (bankruptcy or receivership), 1.05 (cybersecurity incidents, with each 8-K/A amendment linked to the original), 4.01 (auditor changes: former and new firm as written), 4.02 (non-reliance notices: periods named, as reported) and 5.07 (shareholder votes, with the vote tables as filed), by ticker or day | Key |
 | `get_shares_outstanding` | Shares outstanding and public float as reported on 10-K/10-Q covers, with history; per class where reported that way | Key |
 | `get_subsidiaries` | The Exhibit 21 subsidiary list (name, jurisdiction) from the latest 10-K, with the exhibit link | Key |
+| `get_major_customers` | Every major customer (10%+ of revenue or receivables) a company disclosed in its 10-K/10-Q filings, named or anonymous, copied as reported with the filing link | Key |
+| `find_dependent_companies` | Reverse lookup: filers that name a customer (Walmart, Amazon, McKesson, U.S. government, Medicare ...), highest share first | Key |
+| `recent_customer_disclosures` | Major-customer rows from 10-K/10-Q filings filed in the last N days | Key |
 | `get_capital_returns` | Buybacks, dividends, share count and dilution per quarter from XBRL | Key |
 | `get_risk_factor_changes` | 10-K risk-factor headings added, removed and reworded | Key |
 | `get_datacenter_projects` | US data center projects named in a primary record, by state, county, company, ticker or status | Free |

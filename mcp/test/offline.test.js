@@ -27,11 +27,11 @@ async function connect(deps) {
 
 const parse = (r) => JSON.parse(r.content[0].text);
 
-test("lists 16 read-only tools with descriptions", async () => {
+test("lists 19 read-only tools with descriptions", async () => {
   const client = await connect({ fetchImpl: fakeFetch(200, {}), env: {} });
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 16);
-  for (const n of ["get_material_events_8k", "get_shares_outstanding", "get_subsidiaries"]) assert.ok(tools.some((t) => t.name === n), n);
+  assert.equal(tools.length, 19);
+  for (const n of ["get_material_events_8k", "get_shares_outstanding", "get_subsidiaries", "get_major_customers", "find_dependent_companies", "recent_customer_disclosures"]) assert.ok(tools.some((t) => t.name === n), n);
   for (const t of tools) {
     assert.ok(t.description.length > 60, t.name);
     assert.equal(t.annotations.readOnlyHint, true, t.name);
@@ -152,5 +152,51 @@ test("no key: the new tools explain how to get a key without calling the API", a
   }
   const r = await client.callTool({ name: "get_material_events_8k", arguments: {} });
   assert.equal(parse(r).code, "no_key");
+  assert.equal(f.calls.length, 0);
+});
+
+test("0.4.0: get_major_customers calls endpoint=customers with ticker and filters", async () => {
+  const f = fakeFetch(200, { endpoint: "customers", mode: "ticker", ticker: "QRVO", count: 1, rows: [{ customer: "Apple", pct: 50 }] });
+  const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  const r = await client.callTool({ name: "get_major_customers", arguments: { ticker: "qrvo" } });
+  assert.notEqual(r.isError, true);
+  assert.match(f.calls[0].url, /data-api\?endpoint=customers&ticker=QRVO$/);
+  assert.equal(f.calls[0].init.headers["x-api-key"], FAKE_KEY);
+  await client.callTool({ name: "get_major_customers", arguments: { ticker: "PG", basis: "revenue", named_only: true, latest_only: true, min_pct: 15 } });
+  assert.match(f.calls[1].url, /endpoint=customers&ticker=PG&basis=revenue&named=true&latest=true&min_pct=15$/);
+});
+
+test("0.4.0: find_dependent_companies passes customer, and list_customers asks for the list", async () => {
+  const f = fakeFetch(200, { endpoint: "customers", mode: "customer", slug: "walmart", filers: [] });
+  const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  await client.callTool({ name: "find_dependent_companies", arguments: { customer: "Wal-Mart", min_pct: 20 } });
+  assert.match(f.calls[0].url, /endpoint=customers&customer=Wal-Mart&min_pct=20$/);
+  await client.callTool({ name: "find_dependent_companies", arguments: { list_customers: true } });
+  assert.match(f.calls[1].url, /endpoint=customers&list=true$/);
+  const r = await client.callTool({ name: "find_dependent_companies", arguments: {} });
+  assert.equal(r.isError, true);
+  assert.equal(parse(r).code, "bad_param");
+  assert.equal(f.calls.length, 2);
+});
+
+test("0.4.0: recent_customer_disclosures sends days, or date instead of days", async () => {
+  const f = fakeFetch(200, { endpoint: "customers", mode: "recent", count: 0, rows: [] });
+  const client = await connect({ fetchImpl: f, env: { YIELDTERMINAL_API_KEY: FAKE_KEY } });
+  await client.callTool({ name: "recent_customer_disclosures", arguments: { days: 3, named_only: true } });
+  assert.match(f.calls[0].url, /endpoint=customers&days=3&named=true$/);
+  await client.callTool({ name: "recent_customer_disclosures", arguments: { date: "2026-11-25", days: 9 } });
+  assert.match(f.calls[1].url, /endpoint=customers&date=2026-11-25$/);
+  const bad = await client.callTool({ name: "recent_customer_disclosures", arguments: { days: 31 } });
+  assert.equal(bad.isError, true);
+  assert.equal(f.calls.length, 2);
+});
+
+test("0.4.0: customer tools without a key explain how to get one and make no call", async () => {
+  const f = fakeFetch(200, {});
+  const client = await connect({ fetchImpl: f, env: {} });
+  for (const [name, args] of [["get_major_customers", { ticker: "NVDA" }], ["find_dependent_companies", { customer: "walmart" }], ["recent_customer_disclosures", {}]]) {
+    const r = await client.callTool({ name, arguments: args });
+    assert.equal(parse(r).code, "no_key", name);
+  }
   assert.equal(f.calls.length, 0);
 });

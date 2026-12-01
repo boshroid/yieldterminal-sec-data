@@ -1,7 +1,7 @@
 // HTTP layer: calls the YieldTerminal Pro data API with the user's own key, and VibeWright's public
 // data center functions. No data is bundled in this package; everything comes from the live APIs.
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 export const API_KEY_ENV = "YIELDTERMINAL_API_KEY";
 
 export const YT_BASE_URL =
@@ -108,7 +108,7 @@ export function explainError(status, body, text) {
 /**
  * Call the YieldTerminal data API.
  * @param {string} endpoint data-api endpoint (results, company, outlook, insiders, stakes, 13f, capital, risk, events,
- *   events8k, shares, subsidiaries)
+ *   events8k, shares, subsidiaries, customers)
  * @param {Record<string, string|number|undefined>} params query parameters
  * @param {{ sample?: (p: object) => Record<string,string>|null, fetchImpl?: typeof fetch, env?: object }} opts
  *   sample: maps the call to a no-key data-sample request, or returns null when no sample exists.

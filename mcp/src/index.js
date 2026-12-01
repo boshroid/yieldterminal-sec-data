@@ -212,6 +212,85 @@ export function createServer(deps = {}) {
     async ({ ticker: t }) => yt("subsidiaries", { ticker: t }),
   );
 
+  const CUSTOMER_NOTE =
+    "Rows are copied as reported: customer is the filer's own label (XBRL member label or filing text), anonymous " +
+    "customers (Customer A, one customer, three largest customers) stay anonymous and no name is inferred; " +
+    "customer_normalized is set only for clear matches (Walmart, McKesson, U.S. Government, Medicare ...). pct is a " +
+    "percentage (91 = 91%), basis is revenue or receivables, source is xbrl, xbrl-custom-element, xbrl-derived " +
+    "(computed from tagged revenue, not a stated figure) or text (quote copied word for word). XBRL tagging problems are " +
+    "flagged in flags, never fixed. Each row links the 10-K or 10-Q on SEC.gov.";
+  const basis = z.enum(["revenue", "receivables"]).optional().describe("Keep only revenue or receivables concentration");
+  const minPct = z.number().min(0).max(100).optional().describe("Keep rows at or above this percentage, e.g. 20");
+
+  server.registerTool(
+    "get_major_customers",
+    {
+      title: "Get Major Customers (Customer Concentration)",
+      description:
+        "Every major customer a company disclosed in its 10-K and 10-Q filings (usually 10% or more of revenue or of " +
+        "receivables), named or anonymous, with the percentage, period, basis and the filing link, newest period first, " +
+        "plus the latest sentence saying no other customer reached 10% when the filing has one. " +
+        `${CUSTOMER_NOTE} ${KEY_NOTE}`,
+      inputSchema: {
+        ticker: ticker.describe("Ticker of the filer, e.g. QRVO"),
+        basis,
+        named_only: z.boolean().optional().describe("Only named customers (and anonymous ones the same filing names in text)"),
+        latest_only: z.boolean().optional().describe("Only the rows of the latest period"),
+        min_pct: minPct,
+      },
+      annotations: { title: "Get Major Customers", ...READ_ONLY },
+    },
+    async ({ ticker: t, basis: b, named_only, latest_only, min_pct }) =>
+      yt("customers", { ticker: t, basis: b, named: named_only ? "true" : undefined, latest: latest_only ? "true" : undefined, min_pct }),
+  );
+
+  server.registerTool(
+    "find_dependent_companies",
+    {
+      title: "Find Companies That Depend on a Customer",
+      description:
+        "Reverse lookup: every filer whose 10-K or 10-Q names a given customer as a major customer (for example " +
+        "walmart, amazon, mckesson, us-government, medicare, apple), highest share of revenue first, each with its " +
+        "latest disclosed figure and up to 12 earlier ones. Only clear name matches are resolved; pass list_customers " +
+        "true to see which customers can be looked up. Anonymous customers are never matched to a name. " +
+        `${CUSTOMER_NOTE} ${KEY_NOTE}`,
+      inputSchema: {
+        customer: z.string().min(2).max(80).optional().describe("Customer name, slug or ticker, e.g. walmart, WMT, us-government"),
+        list_customers: z.boolean().optional().describe("true: return the customers that can be looked up, with filer counts"),
+        basis,
+        min_pct: minPct,
+      },
+      annotations: { title: "Find Dependent Companies", ...READ_ONLY },
+    },
+    async ({ customer, list_customers, basis: b, min_pct }) => {
+      if (list_customers) return yt("customers", { list: "true" });
+      if (!customer) return fail("Pass customer (for example walmart or us-government), or list_customers: true.", { code: "bad_param" });
+      return yt("customers", { customer, basis: b, min_pct });
+    },
+  );
+
+  server.registerTool(
+    "recent_customer_disclosures",
+    {
+      title: "Recent Customer Concentration Disclosures",
+      description:
+        "Major-customer rows from 10-K and 10-Q filings filed in the last N days (default 7, at most 30) or on one " +
+        "filing day, newest filing first: filer, customer as written, percentage, basis, period and filing link. " +
+        `${CUSTOMER_NOTE} ${KEY_NOTE}`,
+      inputSchema: {
+        days: z.number().int().min(1).max(30).optional().describe("Days back from today (UTC), default 7"),
+        date: day.optional().describe("One filing day YYYY-MM-DD instead of days"),
+        named_only: z.boolean().optional().describe("Only named customers"),
+        basis,
+        min_pct: minPct,
+        limit: z.number().int().min(1).max(2000).optional().describe("Most rows returned, default 500"),
+      },
+      annotations: { title: "Recent Customer Disclosures", ...READ_ONLY },
+    },
+    async ({ days, date, named_only, basis: b, min_pct, limit }) =>
+      yt("customers", { date, days: date ? undefined : days, named: named_only ? "true" : undefined, basis: b, min_pct, limit }),
+  );
+
   server.registerTool(
     "get_capital_returns",
     {
