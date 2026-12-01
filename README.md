@@ -1,6 +1,6 @@
 # yieldterminal-sec-data
 
-[![GitHub stars](https://img.shields.io/github/stars/boshroid/yieldterminal-sec-data?style=social)](https://github.com/boshroid/yieldterminal-sec-data) [![npm](https://img.shields.io/npm/v/yieldterminal-mcp)](https://www.npmjs.com/package/yieldterminal-mcp) [![test](https://github.com/boshroid/yieldterminal-sec-data/actions/workflows/test.yml/badge.svg)](https://github.com/boshroid/yieldterminal-sec-data/actions/workflows/test.yml)
+[![GitHub stars](https://img.shields.io/github/stars/boshroid/yieldterminal-sec-data?style=social)](https://github.com/boshroid/yieldterminal-sec-data) [![npm](https://img.shields.io/npm/v/yieldterminal-mcp)](https://www.npmjs.com/package/yieldterminal-mcp) [![test](https://github.com/boshroid/yieldterminal-sec-data/actions/workflows/test.yml/badge.svg)](https://github.com/boshroid/yieldterminal-sec-data/actions/workflows/test.yml) [![Glama MCP server](https://glama.ai/mcp/servers/boshroid/yieldterminal-sec-data/badges/score.svg)](https://glama.ai/mcp/servers/boshroid/yieldterminal-sec-data)
 
 If this saves you time, a star on GitHub helps other developers find it.
 
