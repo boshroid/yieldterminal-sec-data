@@ -30,7 +30,7 @@ async function check(name, args, expect) {
 
 const { tools } = await client.listTools();
 console.log(`tools: ${tools.length} (${tools.map((t) => t.name).join(", ")})`);
-if (tools.length !== 11) failures++;
+if (tools.length !== 14) failures++;
 
 const n = (v) => (Array.isArray(v) ? v.length : -1);
 await check("get_server_info", {}, (r, j) => !r.isError && j.api_key_set === false);
@@ -47,6 +47,7 @@ await check("get_nonprofit", { id: "53-0196605" }, (r, j) => !r.isError && j.dat
 await check("get_wages", { employer: "microsoft", limit: 1 }, (r, j) => !r.isError && j.data.count > 0);
 await check("get_local_business", { county: "Maricopa", state: "AZ", industry: "car wash" }, (r, j) => !r.isError && j.data.kind === "place_industry");
 await check("get_gpu_power_cost", { state: "WA", gpus: [{ gpu: "rtx-4090", count: 1 }] }, (r, j) => !r.isError && j.data != null);
+await check("get_major_customers", { ticker: "SYM", limit: 3 }, (r, j) => !r.isError && j.data != null);
 
 await client.close();
 console.log(failures ? `${failures} FAILED` : "ALL PASS");
