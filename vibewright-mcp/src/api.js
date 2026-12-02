@@ -1,7 +1,7 @@
 // HTTP layer: calls VibeWright's public read-only data functions. No data is bundled in this package; every answer
 // comes from the live functions at the moment you ask. Free and keyless today, at most 25 rows per call.
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 export const API_KEY_ENV = "VIBEWRIGHT_API_KEY";
 export const MAX_ROWS = 25;
 export const SITE = "https://vibe-wright.com";

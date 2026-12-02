@@ -218,7 +218,8 @@ export function createServer(deps = {}) {
   tool(
     "get_exposure",
     "Get Supplier Exposure to a Company",
-    "Which SEC filers name a company as a major customer (10%+ of revenue or receivables) in their latest 10-K or 10-Q, plus " +
+    "Which SEC filers name a company as a major customer (10%+ of revenue or receivables) in their latest 10-K or 10-Q (periods " +
+      "in the last 24 months, with earlier disclosures listed separately; every line passed a rule check and a read of the filing), plus " +
       "the company's distress-type 8-K filings since Sep 2023 (Items 1.02, 1.03, 1.05, 4.01, 4.02) with how many suppliers " +
       `were exposed each time. Pass company (name), ticker or cik. ${EXPOSURE}`,
     {
@@ -230,6 +231,26 @@ export function createServer(deps = {}) {
     async (a) => {
       if (!a.company && !a.ticker && !a.cik) return fail("Pass company, ticker or cik.", { code: "bad_args" });
       return callVibeWright("mcp-exposure", "exposure", { mode: "company", ...a }, deps);
+    },
+  );
+
+  tool(
+    "get_major_customers",
+    "Get the Major Customers a Company Names",
+    "The customers a company itself names as 10% or more of its revenue or receivables in its 10-K and 10-Q filings: the " +
+      "share, the period, the filing and the quoted sentence or XBRL fact. customers = periods that ended in the last 24 months; " +
+      "earlier = older disclosures, or ones a later annual report no longer repeats. Only customers that are SEC filers are " +
+      "listed, and only lines that passed a rule check and a read of the filing text. Each line says what the filer wrote for " +
+      `that period, not what is true today. Pass company (name), ticker or cik. ${EXPOSURE}`,
+    {
+      company: text(80, 'Company name, e.g. "Symbotic"').optional(),
+      ticker: text(10, "Ticker, e.g. SYM").optional(),
+      cik: z.number().int().min(1).max(99999999).optional().describe("SEC CIK, e.g. 1837240"),
+      limit: limit(10),
+    },
+    async (a) => {
+      if (!a.company && !a.ticker && !a.cik) return fail("Pass company, ticker or cik.", { code: "bad_args" });
+      return callVibeWright("mcp-exposure", "exposure", { mode: "supplier", ...a }, deps);
     },
   );
 

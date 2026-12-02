@@ -50,8 +50,8 @@ const ARGS = {
 test("lists 13 read-only tools with descriptions", async () => {
   const client = await connect({ fetchImpl: fakeFetch(200, {}), env: {} });
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 13);
-  for (const n of [...Object.keys(TOOLS), "get_server_info", "get_exposure", "recent_exposure_events"]) assert.ok(tools.some((t) => t.name === n), n);
+  assert.equal(tools.length, 14);
+  for (const n of [...Object.keys(TOOLS), "get_server_info", "get_exposure", "get_major_customers", "recent_exposure_events"]) assert.ok(tools.some((t) => t.name === n), n);
   for (const t of tools) {
     assert.ok(t.description.length > 60, t.name);
     assert.equal(t.annotations.readOnlyHint, true, t.name);
@@ -155,7 +155,7 @@ test("get_server_info makes no network call", async () => {
 });
 
 test("exposure tools POST to mcp-exposure with the right mode", async () => {
-  for (const [name, args, mode] of [["get_exposure", { ticker: "UNH" }, "company"], ["recent_exposure_events", { days: 30 }, "events"]]) {
+  for (const [name, args, mode] of [["get_exposure", { ticker: "UNH" }, "company"], ["get_major_customers", { ticker: "SYM" }, "supplier"], ["recent_exposure_events", { days: 30 }, "events"]]) {
     const f = fakeFetch(200, { kind: mode, as_of: "2026-12-01" });
     const client = await connect({ fetchImpl: f, env: {} });
     const r = await client.callTool({ name, arguments: args });

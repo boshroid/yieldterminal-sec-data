@@ -74,6 +74,7 @@ what that costs you.
 | `get_local_business` | Establishments, employees, payroll and growth for 40 Main Street industries in the 100 largest US counties |
 | `get_gpu_power_cost` | What GPUs cost in electricity to run, by ZIP or state |
 | `get_exposure` | Which SEC filers name a company as a 10%+ customer (quoted from their 10-K/10-Q, with match confidence), plus its distress-type 8-K history |
+| `get_major_customers` | The customers a company itself names as 10%+ of revenue or receivables in its 10-K/10-Q, with the share, period, filing and quote |
 | `recent_exposure_events` | Latest 8-K Items 1.02/1.03/1.05/4.01/4.02 at companies other filers name as a major customer, with who was exposed |
 | `get_server_info` | Datasets, sources, row cap, whether a key is set, and where the paid files are. No network call |
 
