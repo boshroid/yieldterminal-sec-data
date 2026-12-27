@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "yieldterminal"
-version = "0.1.0"
+version = "0.1.1"
 description = "Client for the YieldTerminal Pro Earnings Data API: quarterly results read from company filings, each with its filing link"
 readme = "README.md"
 requires-python = ">=3.8"

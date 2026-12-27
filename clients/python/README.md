@@ -99,7 +99,7 @@ code, when it sends one) and `.body`.
 | none | `MissingAPIKeyError` | No key passed and `YIELDTERMINAL_API_KEY` not set (raised before any request) |
 | 400 | `BadRequestError` | Malformed date, ticker, season, or a sample ticker outside the five |
 | 401 | `AuthenticationError` | Missing, malformed, unknown or replaced key |
-| 402 | `PaymentRequiredError` | Paid subscription not active |
+| 402 | `PaymentRequiredError` | Paid subscription not active, or a credit pack that is used up or past its 12 months |
 | 403 | `PermissionDeniedError` | The plan does not cover the request (`free_date`, `free_season`, `free_ticker`, Pro-only endpoint) |
 | 404 | `NotFoundError` | No company page, no row, season not found |
 | 429 | `RateLimitError` | Daily limit used up; resets at 00:00 UTC |

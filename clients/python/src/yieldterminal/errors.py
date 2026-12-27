@@ -60,7 +60,7 @@ class MissingAPIKeyError(AuthenticationError):
 
 
 class PaymentRequiredError(YieldTerminalError):
-    """402: the key's paid subscription is not active (for example past_due or canceled)."""
+    """402: the key's paid subscription is not active, or its credit pack is used up or past its 12 months."""
 
 
 class PermissionDeniedError(YieldTerminalError):

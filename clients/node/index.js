@@ -2,7 +2,7 @@
 // Zero dependencies: uses the global fetch (Node 18+, Deno, Bun, browsers).
 // Docs: https://yieldterminalpro.com/developers  Spec: https://yieldterminalpro.com/openapi.json
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 export const DEFAULT_BASE_URL =
   "https://yieldterminalpro.com/api/apps/6a44fce3122251d9ebac82ed/functions";
 export const API_KEY_ENV = "YIELDTERMINAL_API_KEY";
