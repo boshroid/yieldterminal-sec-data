@@ -9,14 +9,14 @@ cross-check flags on every figure. This repository holds runnable examples for t
 [YieldTerminal Pro](https://yieldterminalpro.com) Earnings Data API, the MCP connector setup, a copy of the OpenAPI
 spec and a small reproducible study on the free archive sample.
 
-> `openapi.json` here is a copy taken on 2026-11-26 (spec version 2026-11-26). The live file at
+> `openapi.json` here is a copy taken on 2026-12-26 (spec version 2026-11-30). The live file at
 > https://yieldterminalpro.com/openapi.json is canonical; if they differ, trust the live one.
 
 Educational data, not investment advice.
 
 ## Client libraries
 
-- Python: `clients/python` (package `yieldterminal`), `pip install yieldterminal` once it is on PyPI.
+- Python: `clients/python` (package `yieldterminal`), `pip install yieldterminal`.
 - JavaScript / TypeScript: `clients/node` (package `yieldterminal`), zero dependencies.
 - MCP server for Claude, Cursor and other AI agents: `mcp/` (npm `yieldterminal-mcp`), `npx -y yieldterminal-mcp`. Free sample with no key.
 - VibeWright public-records MCP server (data centers, utility rates, contractors, nonprofits, wages): `vibewright-mcp/` (npm `vibewright-mcp`), `npx -y vibewright-mcp`.
@@ -75,6 +75,15 @@ curl -s https://yieldterminalpro.com/data/accuracy.json | python -m json.tool | 
 ```
 
 ## Quick start (no key)
+
+One call shows a company's old and new forecast side by side, with both SEC releases linked:
+
+```bash
+curl -s "https://yieldterminalpro.com/api/apps/6a44fce3122251d9ebac82ed/functions/data-sample?endpoint=outlook&ticker=TJX"
+```
+
+[Run it in your browser](https://yieldterminalpro.com/earnings-api/try?preset=guidance&utm_source=github&utm_medium=readme&utm_campaign=guidance_demo)
+or in [Postman](https://www.postman.com/yieldterminalpro-9071345/yieldterminal-pro-earnings-api/collection/jhsw7xl/yieldterminal-pro-earnings-api).
 
 The sample endpoint returns real responses in the same format as the paid API, with no key: the company endpoint for
 NVDA, WMT, TJX, HD and TGT, and the first three results of the latest filing day or outlook rows of the latest outlook
@@ -226,10 +235,14 @@ everything again.
 ## Pricing
 
 Free key $0 (100 calls a day, personal non-commercial use: results and outlook rows from the last 30 days, full
-history for AAPL, MSFT, NVDA, AMZN, GOOG, META, TSLA, JPM, WMT and KO); Developer $29 a month (1,000 calls a day,
-every filing day, 13F endpoint for every ticker, personal and internal use); Pro $99 a month (20,000 calls a day, updates and archive endpoints, commercial display
-with attribution). The full historical archive is a one-time download, $49 personal or $149 commercial. The CSV and
-the sample are free. Current details: https://yieldterminalpro.com/developers and https://yieldterminalpro.com/dataset.
+history for AAPL, MSFT, NVDA, AMZN, GOOG, META, TSLA, JPM, WMT and KO); credit pack $10 once (1,000 calls within
+12 months, no subscription, Developer terms); Developer $29 a month (1,000 calls a day, every filing day, 13F endpoint
+for every ticker); Pro $99 a month (20,000 calls a day, updates and archive endpoints). The credit pack, Developer and
+Pro all let you show the filing-derived data in your own app, site or product, including to paying users. With the
+pack and Developer, each place the data appears needs a visible "Data: YieldTerminal Pro" credit; with Pro it doesn't.
+The price-derived `levels` endpoint is for personal and internal use on every plan, and isn't in the pack. The full historical archive is a one-time
+download, $49 personal or $149 commercial. The CSV and the sample are free. Current details:
+https://yieldterminalpro.com/earnings-api#plans and https://yieldterminalpro.com/dataset.
 
 ## Licence and terms
 

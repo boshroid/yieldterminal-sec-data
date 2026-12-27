@@ -128,14 +128,19 @@ hist = history_frame(client.company("MSFT"))         # value, unit, derived, res
 
 ## Plans
 
-As listed on https://yieldterminalpro.com/developers on 2026-11-27:
+As listed on https://yieldterminalpro.com/earnings-api#plans on 2026-12-26:
 
 - **Free key**: 100 calls a day, personal non-commercial use with attribution. Results and outlook rows filed in the
   last 30 days, with full history for AAPL, MSFT, NVDA, AMZN, GOOG, META, TSLA, JPM, WMT and KO; the company
   endpoint with no date limit; the full capex board; the latest scorecard season.
-- **Developer**: US$29 a month (or US$290 a year), 1,000 calls a day, personal and internal use.
-- **Pro**: US$99 a month (or US$990 a year), 20,000 calls a day, the updates and archive endpoints, and commercial
-  display inside your own product with attribution.
+- **Credit pack**: US$10 once for 1,000 calls within 12 months, no subscription. Developer data and terms on the
+  SEC-derived endpoints; updates, archive and levels are not included.
+- **Developer**: US$29 a month (or US$290 a year), 1,000 calls a day. You may show the filing-derived data in your own
+  app, site or product, including to paying users, with a visible "Data: YieldTerminal Pro" credit.
+- **Pro**: US$99 a month (or US$990 a year), 20,000 calls a day, plus the updates and archive endpoints. Same display
+  rights, no credit required.
+
+The price-derived levels endpoint is for personal and internal use on every plan.
 
 Reselling the data, passing the raw dataset on, or training a model on it is not included in any plan.
 Write to yieldterminalpro@gmail.com about a separate licence.
