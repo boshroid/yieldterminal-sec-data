@@ -1,12 +1,12 @@
-"""Local OpenBB Workspace backend. Run with python openbb_tjx.py."""
+"""Local TJX sample with OpenBB-compatible discovery routes. Run with python openbb_tjx.py."""
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
-ORIGIN = os.getenv("OPENBB_ORIGIN", "https://pro.openbb.co")
-if ORIGIN not in ("https://pro.openbb.co", "http://localhost:3000", "http://127.0.0.1:3000"):
+ORIGIN = os.getenv("OPENBB_ORIGIN", "http://127.0.0.1:7779")
+if ORIGIN not in ("http://127.0.0.1:7779", "http://localhost:3000", "http://127.0.0.1:3000"):
     raise ValueError("Choose an allowed Workspace origin")
 SAMPLE = ("https://yieldterminalpro.com/api/apps/6a44fce3122251d9ebac82ed/"
           "functions/data-sample?endpoint=outlook&ticker=TJX")
@@ -78,5 +78,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 7779), Handler) as server:
-        print("OpenBB custom backend at http://127.0.0.1:7779")
+        print("TJX sample at http://127.0.0.1:7779/guidance")
         server.serve_forever()
+
